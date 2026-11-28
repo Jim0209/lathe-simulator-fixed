@@ -43,7 +43,7 @@
 **在自己電腦上執行**：
 
 ```bash
-git clone https://github.com/<你的帳號>/lathe-simulator.git
+git clone https://github.com/samlin0925/lathe-simulator.git
 cd lathe-simulator
 python -m http.server 8000
 # 瀏覽器開啟 http://localhost:8000
