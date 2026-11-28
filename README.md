@@ -135,7 +135,7 @@ The whole app is **a single HTML file** — no install, no server — and works 
 **Locally**:
 
 ```bash
-git clone https://github.com/<your-account>/lathe-simulator.git
+git clone https://github.com/samlin0925/lathe-simulator.git
 cd lathe-simulator
 python -m http.server 8000
 # open http://localhost:8000
