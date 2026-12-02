@@ -10,7 +10,6 @@
 ![Screenshot](docs/screenshot-zh-TW.png)
 
 > 🔗 **線上試用 / Live demo：** `https://samlin0925.github.io/lathe-simulator/`
-> （啟用 GitHub Pages 後把這行換成你的網址 · Replace with your GitHub Pages URL）
 
 ---
 
