@@ -661,7 +661,7 @@ body.cockpit-on header.hc3 .hdr-r select{max-width:58px}
     <tr><th>作者</th><td data-noi18n>Sam Lin</td></tr>
     <tr><th>Email</th><td data-noi18n><a href="mailto:samlin0925@gmail.com">samlin0925@gmail.com</a></td></tr>
     <tr><th>授權</th><td><span data-noi18n>MIT License</span></td></tr>
-    <tr><th>版本</th><td data-noi18n>v1.1.1（2026）</td></tr>
+    <tr><th>版本</th><td data-noi18n>v1.1.2（2026）</td></tr>
     <tr><th>使用元件</th><td data-noi18n>three.js（MIT License）</td></tr>
   </table>
   <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">歡迎使用、修改與再發布；請保留作者資訊與授權聲明。</p>
@@ -2508,10 +2508,11 @@ function setFull(v){
   const st=$('#stage');st.classList.toggle('full',v);document.body.classList.toggle('noscroll',v);
   $('#bFull').textContent=v?'✕ 離開全螢幕':'⛶ 全螢幕';
   if(R3){R3.renderer.domElement._w=0;}
-  // 瀏覽器支援時改用真正的全螢幕，收掉網址列（iPhone Safari 不支援，只放大 3D 畫面）
+  // 觸控裝置：瀏覽器支援時改用真正的全螢幕，收掉網址列（iPhone Safari 不支援，只放大 3D 畫面）
+  // 電腦不用：Esc 是緊急停止，跟瀏覽器「Esc 離開全螢幕」會衝突
   const d=document,el=d.documentElement,fs=fsEl();
   try{let p;
-    if(v&&!fs){const rq=el.requestFullscreen||el.webkitRequestFullscreen;if(rq)p=rq.call(el,{navigationUI:'hide'});}
+    if(v&&!fs&&isCoarse()){const rq=el.requestFullscreen||el.webkitRequestFullscreen;if(rq)p=rq.call(el,{navigationUI:'hide'});}
     else if(!v&&fs){const ex=d.exitFullscreen||d.webkitExitFullscreen;if(ex)p=ex.call(d);}
     p?.catch?.(()=>{});
   }catch(e){}

@@ -7,6 +7,20 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [未發布 Unreleased]
 
+## [1.1.2] - 2026-12-05
+
+### 改進 Changed
+- 手機、平板按「全螢幕」時改用瀏覽器真正的全螢幕，收掉網址列；用返回鍵離開時按鈕會同步。電腦維持只放大 3D 畫面（Esc 是緊急停止）；iPhone Safari 不支援，只放大 3D 畫面。
+  On phones and tablets, "Full screen" now uses the browser's real fullscreen and hides the address bar; leaving with the back gesture keeps the button in sync. Desktop still only enlarges the 3D view (Esc is the emergency stop); Safari on iPhone does not support it and only enlarges the 3D view.
+- 很矮的直立手機（高度 600px 以下，例如 360×640 扣掉網址列）操作台再壓縮一級，3D 畫面變大。
+  On very short portrait phones (600 px tall or less, e.g. 360×640 minus the address bar) the control dock is compacted further, leaving more room for the 3D view.
+
+### 修正 Fixed
+- 扣掉網址列後高度 560px 以下的直立手機被當成橫向，改用右側浮動面板，「細部 A」與座標顯示蓋住上方按鈕；現在依螢幕方向判斷，一律使用直立版面。
+  Portrait phones 560 px tall or less (after the address bar) were treated as landscape: they got the floating side panel, and the detail view and readout covered the top buttons. Orientation is now checked, so they always get the portrait layout.
+- v1.1.1 在電腦上按「全螢幕」後按 Esc，會同時離開全螢幕並觸發緊急停止；現在電腦不使用瀏覽器全螢幕。
+  In v1.1.1, pressing Esc after "Full screen" on a desktop both left fullscreen and triggered the emergency stop; desktops no longer use browser fullscreen.
+
 ## [1.1.1] - 2026-12-05
 
 ### 改進 Changed
@@ -49,7 +63,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - 學習內容：37 個零件的 3D 介紹、車床規格、車刀幾何、切削劑、安全守則、計算練習與隨堂測驗。
 - 繁體中文、簡體中文（大陸術語）、English 三種語言，依瀏覽器語系自動切換；`tools/build.py` 產生多語版本。
 
-[未發布 Unreleased]: https://github.com/samlin0925/lathe-simulator/compare/v1.1.1...HEAD
+[未發布 Unreleased]: https://github.com/samlin0925/lathe-simulator/compare/v1.1.2...HEAD
+[1.1.2]: https://github.com/samlin0925/lathe-simulator/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/samlin0925/lathe-simulator/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/samlin0925/lathe-simulator/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/samlin0925/lathe-simulator/releases/tag/v1.0.0
