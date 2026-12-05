@@ -7,6 +7,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [未發布 Unreleased]
 
+## [1.1.1] - 2026-12-05
+
 ### 改進 Changed
 - 3D 機台中不會移動、材質相同的零件合併成單一網格，大幅減少每幀繪圖呼叫次數，低階裝置更順暢。
   Static machine parts sharing a material are merged into one mesh, cutting draw calls per frame.
@@ -47,6 +49,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - 學習內容：37 個零件的 3D 介紹、車床規格、車刀幾何、切削劑、安全守則、計算練習與隨堂測驗。
 - 繁體中文、簡體中文（大陸術語）、English 三種語言，依瀏覽器語系自動切換；`tools/build.py` 產生多語版本。
 
-[未發布 Unreleased]: https://github.com/samlin0925/lathe-simulator/compare/v1.1.0...HEAD
+[未發布 Unreleased]: https://github.com/samlin0925/lathe-simulator/compare/v1.1.1...HEAD
+[1.1.1]: https://github.com/samlin0925/lathe-simulator/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/samlin0925/lathe-simulator/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/samlin0925/lathe-simulator/releases/tag/v1.0.0
