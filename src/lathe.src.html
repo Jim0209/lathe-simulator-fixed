@@ -286,12 +286,12 @@ body.cockpit-on header.hc3 .hdr-r select{max-width:58px}
 .dock.stack .dmid{order:9;flex:1 0 100%}
 .dock.stack .seg button,.dock.stack .estop,.dock.stack .big{white-space:nowrap}
 /* 平板、小筆電、矮的橫向手機：面板改為浮在右側 */
-@media (max-width:1180px) and (min-width:761px),(max-width:760px) and (max-height:560px){
+@media (max-width:1180px) and (min-width:761px),(max-width:760px) and (max-height:560px) and (orientation:landscape){
   .cockpit,.cockpit.dclosed{grid-template-columns:minmax(0,1fr)}
   .drawer{position:absolute;right:0;top:0;bottom:0;width:min(340px,62vw);z-index:20;box-shadow:-6px 0 24px rgba(0,0,0,.2)}
 }
-/* 手機直立（窄且不矮；矮的橫向手機走上面的浮動面板與下方的矮螢幕規則） */
-@media (max-width:760px) and (min-height:561px){
+/* 手機直立（窄且不矮，或窄且直立；矮的橫向手機走上面的浮動面板與下方的矮螢幕規則） */
+@media (max-width:760px) and (min-height:561px),(max-width:760px) and (orientation:portrait){
   header{padding:6px 10px;gap:8px}
   body.cockpit-on .tabs button{padding:4px 6px;font-size:11.5px}
   body.cockpit-on .hdr-r select{max-width:74px}
@@ -323,7 +323,7 @@ body.cockpit-on header.hc3 .hdr-r select{max-width:58px}
   .pip{display:none!important}
 }
 /* 矮螢幕（手機橫向） */
-@media (max-height:560px){
+@media (max-height:560px) and (orientation:landscape){
   header{padding:4px 12px}header h1 small{display:none}header h1{font-size:15px}
   .tabs button{padding:3px 8px;font-size:12px}
   body.cockpit-on main{padding:4px}
@@ -339,11 +339,26 @@ body.cockpit-on header.hc3 .hdr-r select{max-width:58px}
   .stage .banner{top:48px}
 }
 /* 矮的直立手機（扣掉網址列後 ≤700px）：操作台再縮小，把空間留給 3D 畫面 */
-@media (max-width:760px) and (min-height:561px) and (max-height:700px){
+@media (max-width:760px) and (min-height:561px) and (max-height:700px),(max-width:760px) and (orientation:portrait) and (max-height:700px){
   .dock .vwd{width:56px;height:56px}.dock .vw.vsm .vwd{width:40px;height:40px}
   .dock .vw{padding:2px 5px 1px}.dock .vwl{font-size:10px;line-height:1.2}.dock .vwl b{font-size:11px}
   .dmid{gap:4px}.drow{gap:4px}
   .big-seg button,.dock .estop,.dock .seg button,.dock .big{padding:5px 8px;font-size:12px}
+}
+/* 很矮的直立手機（例如 360×640 扣掉網址列與底部工具列後約 520～600px）：再壓一級 */
+@media (max-width:760px) and (orientation:portrait) and (max-height:600px){
+  header{padding:3px 8px}
+  body.cockpit-on main{padding:4px}
+  .cockpit,.cockpit.dclosed{height:calc(100dvh - var(--hdr,40px) - 8px - 42px)}
+  .cmain{gap:4px}
+  .nextbar{min-height:26px;padding:1px 4px 1px 8px;font-size:11.5px}.nb-go{padding:1px 8px}
+  .dtabs{padding:8px 6px 4px}.dtabs button{padding:5px 9px}
+  .dock{padding:2px 4px;gap:4px}
+  .dock .vw{padding:1px 4px 0;border-radius:10px}
+  .dock .vwd{width:46px;height:46px}.dock .vw.vsm .vwd{width:34px;height:34px}.tdmini{width:26px;height:28px}
+  .dock .vwl{font-size:9.5px;line-height:1.15}.dock .vwl b{font-size:10.5px}
+  .dmid{gap:3px}.drow{gap:3px}
+  .big-seg button,.dock .estop,.dock .seg button,.dock .big{padding:4px 7px;font-size:11.5px}
 }
 /* 很矮的橫向手機（扣掉瀏覽器網址列後約 300～420px）：每一區都壓到最緊，確保操作台完整可見、不必捲動 */
 @media (max-height:420px){
@@ -659,6 +674,7 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 /* ---------- 多語系 i18n（繁中／简中／English；依瀏覽器語系，不認識的用英文）---------- */
 const I18N=__I18N__;
@@ -1325,6 +1341,27 @@ function tdTex(m){return canvasTex(256,256,(g)=>{g.fillStyle='#f0d77a';g.beginPa
   const T=4*m;for(let k=0;k<T;k++){const a=k/T*2*PI-PI/2,big=k%m===0,L=big?34:16,w=big?7:3;g.save();g.translate(128,128);g.rotate(a+PI/2);g.fillRect(-w/2,-122,w,L);g.restore();
     if(big){g.font='bold 46px IBM Plex Mono,monospace';g.fillText(String(k/m+1),128+Math.cos(a)*66,128+Math.sin(a)*66);}}
   g.beginPath();g.arc(128,128,10,0,7);g.fill();});}
+/* 省繪圖次數：同一群組內不動、材質相同的零件合併成一個網格（keep 內的零件會被程式移動或換材質，不合併） */
+function mergeStatic(root,keep){
+  root.traverse(grp=>{
+    if(keep.has(grp))return;
+    const by=new Map();
+    for(const o of grp.children){
+      if(!o.isMesh||o.isInstancedMesh||keep.has(o)||o.userData.ia||Array.isArray(o.material)||o.children.length)continue;
+      const k=o.material.uuid+(o.castShadow?'1':'0')+(o.receiveShadow?'1':'0');
+      if(!by.has(k))by.set(k,[]);by.get(k).push(o);
+    }
+    for(const list of by.values()){
+      if(list.length<2)continue;
+      const gs=list.map(o=>{o.updateMatrix();let g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();
+        for(const a of Object.keys(g.attributes))if(!['position','normal','uv'].includes(a))g.deleteAttribute(a);
+        g.clearGroups();g.applyMatrix4(o.matrix);return g;});
+      const mg=mergeGeometries(gs);gs.forEach(g=>g.dispose());if(!mg)continue;
+      const m=new THREE.Mesh(mg,list[0].material);m.castShadow=list[0].castShadow;m.receiveShadow=list[0].receiveShadow;
+      list.forEach(o=>{grp.remove(o);o.geometry.dispose();});grp.add(m);
+    }
+  });
+}
 function hash(a,b){const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s);}
 
 function init3D(){
@@ -1541,6 +1578,7 @@ function init3D(){
   knTex.wrapS=knTex.wrapT=THREE.RepeatWrapping;
   const workMat=new THREE.MeshStandardMaterial({vertexColors:true,metalness:0.88,roughness:0.3});
   const pieceGroup=new THREE.Group();scene.add(pieceGroup);
+  mergeStatic(G,new Set([jaws[0],jaws[1],jaws[2],workG,toolG,hoseG,lscrew,frod,crod,led,csh,lsh,esb,quill,tdFace,gm,scr,awDial,cwDial,cmDial,bulb,sh]));
   R3={droCv,droTex,droKey:'',renderer,scene,cam,ctl:null,M,G,chuckG,jaws,workG,keyG,guardG,gm,tailG,quill,centerG,carG,crossG,compG,postG,toolG,hoseG,aw,awDial,cw,cwDial,cmw,cmDial,tdM:1,afPiv,hnPiv,spPiv,tdFace,
       spL1a,spL2a,fbL,fbL2,lscrew,frod,crod,pwr,led,csh,lsh,lampG,bulb,spot,es,esb,chipsC,chipsB,chipMat,coolPts,coolGeo,knTex,workMat,pieceGroup,
       chips:[],cool:[],pieces:[],workMesh:null,knMeshes:[],lastBuild:0,toolKey:'',stage,dummy:new THREE.Object3D(),follow:false,camMode:'op'};
@@ -1554,9 +1592,10 @@ function init3D(){
 function applyPaint(k){const P=PAINTS[k],M=R3.M;M.paint.color.set(P.paint);M.paint2.color.set(P.paint2);M.base.color.set(P.base);M.trim.color.set(P.trim);}
 function rebuildJaws(){
   const R0=ST.R0;
-  R3.jaws.forEach((j,k)=>{j.clear();const a=k*2*PI/3+PI/2;j.rotation.x=a;
+  R3.jaws.forEach((j,k)=>{j.children.forEach(o=>o.geometry?.dispose());j.clear();const a=k*2*PI/3+PI/2;j.rotation.x=a;
     box(j,R3.M.jaw,-14,0,R0,R0+14,-8,8,1.5);box(j,R3.M.jaw,-14,-6,R0+14,R0+26,-8,8,1.5);
     for(let t=0;t<4;t++) box(j,R3.M.steelD,-6,0,R0-0.01+t*0+0,R0+0.6,-8+t*4,-6.5+t*4);
+    mergeStatic(j,new Set());
   });
 }
 function buildTool(){
@@ -2369,7 +2408,7 @@ function demoUI(){
   $('#demoState').textContent=D?`進行中：步驟 ${D.i}/${D.steps.length}　${D.steps[D.i-1]?D.steps[D.i-1].t:''}`:'選一個成品，機台會自動完成開機、換刀、端面、粗車、精車到切斷，成品會掉進切屑盤。按 Space 可暫停。';
 }
 /* ---------- 操作台：面板、下一步提示、零件定位 ---------- */
-const PHONE_MQ=matchMedia('(max-width:760px) and (min-height:561px)');   // 與 CSS「手機直立」版面一致：面板為底部抽屜
+const PHONE_MQ=matchMedia('(max-width:760px) and (min-height:561px),(max-width:760px) and (orientation:portrait)');   // 與 CSS「手機直立」版面一致：面板為底部抽屜
 const isPhone=()=>PHONE_MQ.matches;
 function drawerIsOpen(){return isPhone()?$('#drawer').classList.contains('open'):!$('#cockpit').classList.contains('dclosed');}
 function setDrawer(open){
