@@ -28,11 +28,13 @@
 - **真實的操作流程與安全連鎖**：扳手沒取下不能開車、護罩未關主軸無法啟動、旋轉中不能變速或量測、自動進給與半螺帽互鎖；吃刀過深、撞到夾爪或頂心會警告。
 - **8 種加工**：外徑、端面、搪孔、車螺紋、錐度、壓花、仿形、切斷，可在同一支工件上接續加工。
 - **9 種 DEMO 自動加工**：階級軸、螺桿 M20×2.5、壓花手柄、車床頂心、西洋棋兵、軸套、V 型皮帶輪、圓球把手、陀螺；成品會掉進切屑盤。
+- **牙標、背隙、小刀台**：在牙標錯誤刻線合上半螺帽會亂牙，可用反轉退回法；手輪換向有背隙死區（機台面板可調），刻度環與 DRO 會差幾格；小刀台有獨立手輪，車螺紋時沿 29.5° 單側進刀、車錐度時沿錐角進給。
 - **數位顯示器（DRO）**：X（直徑／半徑）、Z、轉速與切削速度；可歸零、ABS/INC、mm/inch、對刀輸入。
 - **切削數據**：切削速度、材料移除率、切削力、所需功率、理論粗糙度、加工時間，並提示是否超出建議值。
 - **主軸慣性與音效**：轉速會慢慢爬升／停下；馬達、切削、切削液聲依狀況變化（可關閉）。
 - **學習內容**：37 個零件的 3D 介紹、車床規格與種類、車刀幾何、切削劑、安全守則；9 種題型的計算練習與隨堂測驗。
-- **單畫面操作台**：下一步提示會帶你完成開機流程，手輪與常用開關都在畫面下方，不用捲動頁面。
+- **單畫面操作台**：下一步提示會帶你完成開機流程，手輪與常用開關都在畫面下方，不用捲動頁面。電腦、平板、手機（直立或橫向）都會依螢幕大小自動調整版面：手機直立時面板改為底部抽屜，橫向時改為右側浮動面板，轉向時會自動收起面板。
+- **省電繪圖**：畫面沒有變化時不重繪 3D（閒置約每秒 1 次），最高約 60 fps；高解析螢幕會限制畫布像素，效能不足時自動降低解析度；切到背景分頁時暫停音效，適合在平板、手機或教室電腦上長時間開著。
 - **三種語言**：繁體中文、简体中文（使用中國大陸慣用術語，如卡盤、絲槓、鏜孔）、English，依瀏覽器語系自動切換，其他語系預設英文；右上角可手動切換。
 
 ### 快速開始
@@ -48,7 +50,7 @@ python -m http.server 8000
 # 瀏覽器開啟 http://localhost:8000
 ```
 
-也可以直接雙擊 `index.html` 開啟。程式會從 CDN 載入 three.js 與字型，**第一次開啟需要連網**。
+也可以直接雙擊 `index.html` 開啟。程式會從 CDN 載入 three.js 與字型，**第一次開啟需要連網**。3D 畫面需要支援 WebGL 的瀏覽器（Chrome、Edge、Safari、Firefox 的新版本皆可）。
 
 **發布到 GitHub Pages**：Repository → Settings → Pages → Source 選 `Deploy from a branch`，Branch 選 `main`、資料夾 `/ (root)`，儲存後約 1 分鐘即可使用。
 
@@ -59,7 +61,7 @@ python -m http.server 8000
 | 轉動手輪 | 拖曳畫面下方的大手輪或 3D 機台上的手輪；游標停在手輪上用滾輪微調（Shift 加快） |
 | 操作零件 | 點擊 3D 機台上的操作桿、開關、按鈕、刀座、尾座等 |
 | 旋轉／平移／縮放視角 | 拖曳空白處／右鍵拖曳／滾輪（手機：單指旋轉、雙指縮放） |
-| 鍵盤 | `←` `→` 縱向移動、`↑` `↓` 進刀／退刀、`Space` 自動車一刀、`Esc` 緊急停止、`R` 裝夾新料、`M` 量測、`L` 零件標示 |
+| 鍵盤 | `←` `→` 縱向移動、`↑` `↓` 進刀／退刀、`[` `]` 小刀台、`Space` 自動車一刀、`Esc` 緊急停止、`R` 裝夾新料、`M` 量測、`L` 零件標示 |
 
 ### 語言設定
 
@@ -120,11 +122,13 @@ The whole app is **a single HTML file** — no install, no server — and works 
 - **Realistic procedure and safety interlocks**: the spindle won't start with the chuck key in or the guard open, no speed changes or measuring while it turns, auto feed and half-nut are interlocked; warnings for excessive depth of cut and crashes into the jaws or tailstock center.
 - **8 operations**: OD turning, facing, boring, threading, taper, knurling, profiling and parting — all on the same workpiece.
 - **9 automatic DEMOs**: stepped shaft, M20×2.5 threaded rod, knurled handle, lathe center, chess pawn, bushing, V-belt pulley, ball knob and spinning top; the finished part drops into the chip tray.
+- **Thread dial, backlash, compound rest**: closing the half-nut on the wrong dial line splits the thread (or reverse the spindle to back out with the nut closed); reversing a handwheel has a backlash dead zone (adjustable in the machine panel), so the dial ring and DRO can disagree; the compound rest has its own handwheel and feeds along 29.5° for threads or along the taper angle.
 - **Digital readout (DRO)**: X (diameter/radius), Z, spindle speed and cutting speed; zero, ABS/INC, mm/inch and touch-off.
 - **Cutting data**: cutting speed, removal rate, cutting force, power, theoretical roughness and machining time, with warnings when you exceed recommended values.
 - **Spindle inertia and sound**: the spindle ramps up and coasts down; motor, cutting and coolant sounds react to what you do (can be muted).
 - **Learning content**: a 3D guide to 37 lathe parts, specifications and lathe types, tool geometry, cutting fluids, safety rules; calculation practice (9 problem types) and a quiz.
-- **Single-screen cockpit**: a "next step" bar walks you through start-up; handwheels and key controls sit under the machine, so you never have to scroll.
+- **Single-screen cockpit**: a "next step" bar walks you through start-up; handwheels and key controls sit under the machine, so you never have to scroll. The layout adapts to desktop, tablet and phone (portrait or landscape): on a portrait phone the panel becomes a bottom drawer, in landscape a floating side panel, and it closes itself when you rotate the device.
+- **Power-friendly rendering**: the 3D view is not redrawn while nothing changes (about once a second when idle) and is capped at about 60 fps; the canvas resolution is limited on high-DPI screens and lowered automatically if the device can't keep up; sound pauses in a background tab — fine to leave open on tablets, phones and classroom PCs.
 - **Three languages**: Traditional Chinese, Simplified Chinese (mainland terminology) and English, picked from the browser language with English as the fallback; switch any time from the header.
 
 ### Quick start
@@ -140,7 +144,7 @@ python -m http.server 8000
 # open http://localhost:8000
 ```
 
-You can also double-click `index.html`. three.js and the fonts load from a CDN, so **an internet connection is needed the first time**.
+You can also double-click `index.html`. three.js and the fonts load from a CDN, so **an internet connection is needed the first time**. The 3D view needs a browser with WebGL (any recent Chrome, Edge, Safari or Firefox).
 
 **Publish on GitHub Pages**: Repository → Settings → Pages → Source `Deploy from a branch`, Branch `main`, folder `/ (root)`. It goes live in about a minute.
 
@@ -151,7 +155,7 @@ You can also double-click `index.html`. three.js and the fonts load from a CDN, 
 | Turn a handwheel | Drag the big handwheels under the machine or the ones on the 3D model; hover and scroll for fine steps (Shift = faster) |
 | Use a part | Click levers, switches, buttons, the tool post, tailstock, etc. on the 3D machine |
 | Orbit / pan / zoom | Drag empty space / right-drag / scroll (phone: one finger orbits, two fingers zoom) |
-| Keyboard | `←` `→` carriage, `↑` `↓` feed in/out, `Space` auto pass, `Esc` E-stop, `R` new stock, `M` measure, `L` labels |
+| Keyboard | `←` `→` carriage, `↑` `↓` feed in/out, `[` `]` compound rest, `Space` auto pass, `Esc` E-stop, `R` new stock, `M` measure, `L` labels |
 
 ### Language
 
