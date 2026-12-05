@@ -80,6 +80,7 @@ lathe-simulator/
 │       └── zh-CN-terms.json← 簡中機械術語對照（卡盤、絲槓、鏜孔…）
 ├── tools/build.py          ← 產生 index.html（含三語字典）
 ├── docs/                   ← 截圖
+├── CHANGELOG.md          ← 版本更新紀錄
 ├── LICENSE
 └── README.md
 ```
@@ -174,6 +175,7 @@ lathe-simulator/
 │       └── zh-CN-terms.json← Simplified Chinese machining terms
 ├── tools/build.py          ← builds index.html with the three dictionaries
 ├── docs/                   ← screenshots
+├── CHANGELOG.md          ← version history
 ├── LICENSE
 └── README.md
 ```
