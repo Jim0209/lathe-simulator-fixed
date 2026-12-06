@@ -19,7 +19,7 @@ import {MAT,SPEEDS} from '../data/catalog.js';
 /* ---------- 互動式教學課程 ----------
    步驟欄位：t 要做什麼（也顯示在上方提示列）、d 說明、why 為什麼、part 聚焦的零件（labels.js 的 id）、cam 視角、
    pick 點到這個 3D 零件（pointer.js 的 ia id）就完成、done(b) 依機台狀態判斷完成（b 是進入步驟時記下的基準）、
-   bad(b) 回傳提醒文字、on() 進入步驟時先調整機台（例如把扳手插回去）、live() 回傳即時數據（HTML，每 0.25 秒更新）。沒有 pick／done 的步驟是「看完按下一步」。 */
+   bad(b) 回傳提醒文字、how 補充的操作說明、on() 進入步驟時先調整機台（例如把扳手插回去）、live() 回傳即時數據（HTML，每 0.25 秒更新）。沒有 pick／done 的步驟是「看完按下一步」。 */
 const zNow=()=>S.tz-(S.dro.inc?S.dro.z0:ST.L0);   // 與 DRO 的 Z 相同（課程中用直徑模式、往復台車刀）
 const xNow=()=>2*S.tx-(S.dro.inc?S.dro.x0:0);      // 與 DRO 的 XØ 相同
 const odEnd=()=>{const e=endZ();return 2*maxRin(e-3,e);};   // 端部外徑（游標卡尺量的值）
@@ -33,6 +33,13 @@ function liveF(){
   const c=calc();
   return `<div>f = <b>${S.f.toFixed(2)}</b> mm/rev　r = ${S.nose} mm</div><div>Ra ≈ f² ÷ (32r) × 1000 = <b>${c.Ra.toFixed(2)}</b> µm</div>`;
 }
+/* 主軸為什麼轉不起來：開車的步驟卡住時告訴新手要先做什麼 */
+const spinWhy=()=>S.estop?'緊急停止還按著：先按畫面下方的「解除急停」。':!S.power?'電源沒開：先開電氣箱的總電源。':
+  S.keyIn?'夾頭扳手還插著：先點紅色扳手把它取下，主軸才轉得起來。':!S.guard?'夾頭護罩沒關：先點橘色護罩把它放下來。':'';
+/* 課程的零件 id（labels.js）對應可以點的 3D 物件（pointer.js 的 ia id）：「看說明」的步驟點到圈起來的零件就算看過了 */
+const PART_IA={hs:['speed'],sl:['speed'],ch:['chuck'],ck:['key'],gd:['guard'],wk:['work'],tl:['post'],tp:['post'],cp:['comp','cmw'],cs:['cw'],cw:['cw'],
+  ap:['af','hn','aw'],aw:['aw'],fl:['af'],hn:['hn'],sp:['sp'],td:['td'],ts:['tail','tw'],es:['estop'],el:['elec','power','coolSw','lampSw'],dr:['dro'],gb:['feed'],lt:['lamp','lampSw'],nz:['nozzle']};
+const READ_HINT='這一步只要看說明，不用操作機台。看完按「下一步 →」繼續。';
 /* 第 6 課重複的動作：縱向車到 Z −40、退刀、進刀到某個直徑 */
 const cutTo40=fin=>({t:'縱向車到 Z −40.00',part:'fl',done:()=>!S.autoFeed&&zNow()<=-39.85&&zNow()>=-40.3,
   d:fin?'精車的進給量小，自動進給走得比較慢，耐心等。到 Z −36 左右把自動進給桿扳回「停」，再搖縱向手輪慢慢停在 −40.00。':
@@ -43,13 +50,13 @@ const backOut=()=>({t:'退刀：先退 X，再把車刀搖回端面外',part:'cw
   d:'橫向手輪先往外退 1～2 mm，讓刀尖離開工件表面；再轉縱向手輪，讓 Z 回到 +0.5 以上。',
   why:'先退 X，刀尖才不會在剛車好的表面上拖出一條刮痕。',
   bad:b=>S.tz>b.tz+1&&S.tx<b.tx+0.2?'要先退 X 再退 Z：刀尖貼著工件往回拖，會刮傷表面。':''});
-const spinOn=d=>({t:'主軸正轉',part:'sp',done:()=>S.spindle===1&&Math.abs(S.rpm)>50,d});
+const spinOn=d=>({t:'主軸正轉',part:'sp',done:()=>S.spindle===1&&Math.abs(S.rpm)>50,bad:spinWhy,d,how:'點主軸操作桿選「▲ 正轉」，或按畫面下方的「▲ 正轉」。'});
 const measureStep=(t,d)=>({t,part:'wk',done:b=>S.meas>b.meas,d,why:'量測前一定要停車，而且要等主軸完全停止。'});
 const LESSONS=[
   {id:'l1',no:1,name:'認識車床',sub:'找到每個部位在哪裡、做什麼用',
     steps:[
       {t:'車床是做什麼的？',cam:'all',d:'車床讓工件旋轉，再用固定的車刀把多餘的材料切掉，做出圓柱、階級、錐度、螺紋、孔這類圓形的零件。',
-        why:'機台現在是關機狀態，什麼都可以放心點。拖曳畫面空白處可以轉動視角，滾輪可以縮放；滑鼠移到零件上會顯示名稱。'},
+        why:'機台現在是關機狀態，很安全。拖曳畫面空白處可以轉動視角，滾輪可以縮放；滑鼠移到零件上會顯示名稱。每一步看完說明按「下一步」；要你動手的步驟，做對了會自動往下走。'},
       {t:'頭座：讓工件轉起來',part:'hs',d:'左邊的大箱子是頭座，裡面有主軸和變速齒輪。馬達帶動主軸，主軸再帶動夾頭和工件旋轉。'},
       {t:'點一下三爪夾頭',part:'ch',pick:'chuck',d:'夾頭裝在主軸前端，三支夾爪會同時收緊，把圓棒夾在正中心。點它會跳出選單，看看就好，點旁邊空白處就會關閉。'},
       {t:'夾頭扳手：用完一定要取下',part:'ck',on:()=>{if(!S.keyIn){S.keyIn=true;updToolbar();}},   // 前面步驟可能點過扳手把它取下了，插回去才看得到
@@ -81,10 +88,10 @@ const LESSONS=[
         why:'規矩是「扳手不離手」：夾完立刻取下，手上沒拿著扳手，才可以開車。本機有安全連鎖，扳手插著主軸不會轉，但真的車床不一定有。'},
       {t:'關上夾頭護罩',part:'gd',done:()=>S.guard,d:'點橘色透明護罩，把它放下來。',
         why:'護罩擋住飛出的切屑與切削液。它有安全連鎖：護罩沒關，主軸不能啟動；轉動中打開，主軸會立刻停止。'},
-      {t:'開啟總電源',part:'el',done:()=>S.power&&!S.estop,d:'點床腳電氣箱上的紅色總電源旋鈕。數位顯示器（DRO）會亮起來。'},
+      {t:'開啟總電源',part:'el',done:()=>S.power&&!S.estop,bad:()=>S.estop?'緊急停止按鈕被按下了，電源開不了：先按畫面下方的「解除急停」，再開總電源。':'',d:'點床腳電氣箱上的紅色總電源旋鈕。數位顯示器（DRO）會亮起來。'},
       {t:'確認轉速',part:'sl',d:'轉速由頭座的變速桿決定，這一課已經設成 450 rpm。',
         why:'變速一定要在主軸完全停止時做，旋轉中扳變速桿會打壞齒輪。'},
-      {t:'主軸操作桿扳到「正轉」',part:'sp',done:()=>S.spindle===1&&Math.abs(S.rpm)>50,
+      {t:'主軸操作桿扳到「正轉」',part:'sp',done:()=>S.spindle===1&&Math.abs(S.rpm)>50,bad:spinWhy,
         d:'點護板右側的主軸操作桿選「▲ 正轉」，或按畫面下方的「▲ 正轉」。工件會慢慢加速到設定轉速。',
         why:'一般車削都用正轉，車刀的刀面朝上才切得到材料；反轉只在特殊加工時使用。'},
       {t:'站對位置，手不碰旋轉的東西',d:'站在車刀前方操作手輪，不要站在夾頭旋轉面的正前方。不要伸手去摸旋轉中的工件，也不要用手拉切屑。',
@@ -250,6 +257,7 @@ const step=()=>LESSON&&!LESSON.fin?LESSON.L.steps[LESSON.i]:null;
 function enter(i){
   const L=LESSON;L.i=i;L.ok=false;L.warned='';
   L.b={tz:S.tz,tx:S.tx,pick:PICK.n,flips:S.xFlips,passes:S.passes,meas:S.meas};L.live='';
+  L.act=performance.now();L.sig='';L.nudged=false;
   const st=step();if(st.on)st.on();
   if(st.part)focusPart(st.part);else if(st.cam)setCam(st.cam);
   lessonUI();updNext();
@@ -290,7 +298,24 @@ function tick(){
   if(ok){LESSON.ok=true;lessonUI();updNext();setTimeout(()=>{if(LESSON&&LESSON.ok&&step()===st)go(1);},900);return;}
   if(st.live){const h=st.live(),el=$('#lsLive');if(el&&h!==LESSON.live){LESSON.live=h;el.innerHTML=h;}}
   if(st.bad){const w=st.bad(b);if(w&&w!==LESSON.warned){LESSON.warned=w;msg(w,'warn');}else if(!w)LESSON.warned='';}
+  /* 要操作的步驟：機台 25 秒都沒有變化，提醒一次可以怎麼做 */
+  if(st.pick||st.done){
+    const sig=[PICK.n,S.tz.toFixed(2),S.tx.toFixed(3),S.spindle,S.power,S.estop,S.keyIn,S.guard,S.autoFeed,S.N,S.f,S.op,S.meas,S.dro.inc,S.dro.diam].join();
+    if(sig!==LESSON.sig){LESSON.sig=sig;LESSON.act=performance.now();}
+    else if(!LESSON.nudged&&performance.now()-LESSON.act>25000){LESSON.nudged=true;
+      const how=st.part?'照面板的說明操作，按「📍 帶我去」可以看要操作哪裡':'照面板的說明操作';
+      msg(`還在「${st.t}」這一步嗎？${how}；真的不會，可以按「跳過這一步」。`,'info');}
+  }
 }
+/* 「看說明」的步驟：點到圈起來的零件就算看過、進到下一步；點到別的東西不動作，只提醒按「下一步」 */
+const readStep=()=>{const st=step();return st&&!LESSON.ok&&!st.pick&&!st.done?st:null;};
+PICK.intercept=id=>{
+  const st=readStep();if(!st)return false;
+  if(st.part&&(PART_IA[st.part]||[]).includes(id)){LESSON.ok=true;lessonUI();updNext();setTimeout(()=>{if(LESSON&&LESSON.ok&&step()===st)go(1);},900);}
+  else msg(READ_HINT,'info');
+  return true;
+};
+PICK.onMiss=()=>{if(readStep())msg(READ_HINT,'info');};
 setInterval(tick,250);
 /* 面板 */
 const card=(L,ok)=>`<button class="lsn-card${ok?' done':''}" data-l="${L.id}"><span class="lsn-no">${ok?'✓':L.no}</span><span class="lsn-tx"><b>第 ${L.no} 課　${L.name}</b><small>${L.sub}</small></span><span class="lsn-n">${L.steps.length} 步</span></button>`;
@@ -315,14 +340,14 @@ export function lessonUI(){
     return;
   }
   const st=step(),act=!!(st.pick||st.done);
-  const stTx=LESSON.ok?'✓ 做得好！':'⏳ 換你操作，做對了會自動進到下一步',nxTx=act?'跳過這一步':'下一步 →';
+  const stTx=LESSON.ok?(act?'✓ 做得好！':'✓ 看過了'):act?'⏳ 換你操作，做對了會自動進到下一步':'👉 看完說明，按下面的「下一步 →」繼續',nxTx=act?'跳過這一步':'下一步 →';
   const why=st.why?`<div class="lsn-why"><b>為什麼？</b><p>${st.why}</p></div>`:'',show=st.part?'<button class="btn" id="lsShow">📍 帶我去</button>':'';
   if(st.live)LESSON.live=st.live();
   const live=st.live?`<div class="lsn-live" id="lsLive">${LESSON.live}</div>`:'';
   box.innerHTML=`<div class="lsn-hd"><span>第 ${L.no} 課　${L.name}</span><span class="lsn-cnt">${LESSON.i+1} / ${n}</span></div>`+
     `<div class="lsn-bar"><i style="width:${(LESSON.i+(LESSON.ok?1:0))/n*100}%"></i></div>`+
-    `<div class="lsn-step${LESSON.ok?' ok':''}"><div class="lsn-t">${st.t}</div><p>${st.d}</p>${live}${why}`+
-    (act?`<div class="lsn-st">${stTx}</div>`:'')+`</div>`+
+    `<div class="lsn-step${LESSON.ok?' ok':''}"><div class="lsn-t">${st.t}</div><p>${st.d}</p>${st.how?`<p>${st.how}</p>`:''}${live}${why}`+
+    `<div class="lsn-st">${stTx}</div></div>`+
     `<div class="lsn-btns">${show}`+
     `<button class="btn${act?'':' primary'}" id="lsNext">${nxTx}</button>`+
     `<button class="btn" id="lsBack"${LESSON.i?'':' disabled'}>◀ 上一步</button><button class="btn" id="lsQuit">離開課程</button></div>`;

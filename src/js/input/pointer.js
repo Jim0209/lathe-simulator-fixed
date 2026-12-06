@@ -20,8 +20,8 @@ import {clunk,wheelTick} from '../audio/audio.js';
 import {TW,isTailOp} from '../sim/tailstock.js';
 /* ---------- 直接操作：滑鼠點擊與拖曳 ---------- */
 const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();
-let HOVER=null,DRAG=null,LASTHIT=null;
-export const PICK={n:0,at:{}};   // 最近點到的 3D 零件（教學課程用來判斷「點一下○○」）
+let HOVER=null,DRAG=null,LASTHIT=null,MISS=null;
+export const PICK={n:0,at:{},intercept:null,onMiss:null};   // 最近點到的 3D 零件（教學課程用來判斷「點一下○○」）；intercept(id) 回傳 true 就不執行該零件的動作，onMiss() 點到空白處
 function pickIA(e){
   const cv=R3.renderer.domElement,r=cv.getBoundingClientRect();
   ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
@@ -57,9 +57,10 @@ export function bindPointer(cv){
   cv.addEventListener('pointerdown',e=>{
     hidePop();
     const o=pickIA(e);
-    if(!o){R3.ctl&&(R3.ctl.enabled=!S.viewLock);return;}
+    if(!o){R3.ctl&&(R3.ctl.enabled=!S.viewLock);MISS={x:e.clientX,y:e.clientY};return;}
     R3.ctl.enabled=false;
     const id=o.userData.ia.id;PICK.at[id]=++PICK.n;
+    if(WHEELS.includes(id)&&PICK.intercept&&PICK.intercept(id))return;   // 教學「看說明」的步驟：手輪不轉
     if(id==='aw'&&isTailOp()){tailHint();return;}
     if(WHEELS.includes(id)){const [cx,cy]=wheelCenterScreen(o);DRAG={id,o,cx,cy,a:Math.atan2(e.clientY-cy,e.clientX-cx),sign:wheelSign(o)};cv.setPointerCapture(e.pointerId);}
     else {DRAG={id,click:true,x:e.clientX,y:e.clientY,o,uv:LASTHIT&&LASTHIT.uv?LASTHIT.uv.clone():null};}
@@ -75,13 +76,15 @@ export function bindPointer(cv){
     else{cv.style.cursor='default';tip.style.display='none';}
   });
   const up=e=>{
+    if(MISS&&Math.hypot(e.clientX-MISS.x,e.clientY-MISS.y)<(e.pointerType==='mouse'?6:14)&&PICK.onMiss)PICK.onMiss();   // 點空白處（不是拖曳視角）
+    MISS=null;
     if(DRAG&&DRAG.click&&Math.hypot(e.clientX-DRAG.x,e.clientY-DRAG.y)<(e.pointerType==='mouse'?6:14)){
       if(e.pointerType!=='mouse'&&DRAG.o){const tip=$('#tip'),r=R3.stage.getBoundingClientRect();tip.innerHTML=`<b>${DRAG.o.userData.ia.name}</b>`;tip.style.display='block';
         tip.style.left=Math.min(e.clientX-r.left+14,r.width-200)+'px';tip.style.top=Math.max(8,e.clientY-r.top-44)+'px';clearTimeout(tip._t);tip._t=setTimeout(()=>tip.style.display='none',1500);}
       clickPart(DRAG.id,e,DRAG.uv);}
     DRAG=null;setTimeout(()=>{if(R3.ctl&&!HOVER)R3.ctl.enabled=!S.viewLock;},0);
   };
-  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',()=>{DRAG=null;});
+  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',()=>{DRAG=null;MISS=null;});
   cv.addEventListener('pointerleave',()=>{setHover(null);tip.style.display='none';});
   cv.addEventListener('wheel',e=>{
     if(!HOVER)return;const id=HOVER.userData.ia.id;
@@ -103,6 +106,7 @@ export function popMenu(e,title,items){
 }
 export function hidePop(){$('#pop').style.display='none';}
 function clickPart(id,e,uv){
+  if(PICK.intercept&&PICK.intercept(id))return;
   if(id!=='dro'&&id!=='elec'&&id!=='td'&&id!=='comp'&&id!=='fdir')clunk();
   switch(id){
     case 'dro':{if(!uv)break;const px=uv.x*768,py=(1-uv.y)*532;const b=DROBTN.find(b=>px>=b.x&&px<=b.x+b.w&&py>=b.y&&py<=b.y+b.h);if(b)droKey(b.k);else msg('數位顯示器：點螢幕下方的按鍵操作。','info');break;}
