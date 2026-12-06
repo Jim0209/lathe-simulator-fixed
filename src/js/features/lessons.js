@@ -19,7 +19,7 @@ import {MAT,SPEEDS} from '../data/catalog.js';
 /* ---------- 互動式教學課程 ----------
    步驟欄位：t 要做什麼（也顯示在上方提示列）、d 說明、why 為什麼、part 聚焦的零件（labels.js 的 id）、cam 視角、
    pick 點到這個 3D 零件（pointer.js 的 ia id）就完成、done(b) 依機台狀態判斷完成（b 是進入步驟時記下的基準）、
-   bad(b) 回傳提醒文字、live() 回傳即時數據（HTML，每 0.25 秒更新）。沒有 pick／done 的步驟是「看完按下一步」。 */
+   bad(b) 回傳提醒文字、on() 進入步驟時先調整機台（例如把扳手插回去）、live() 回傳即時數據（HTML，每 0.25 秒更新）。沒有 pick／done 的步驟是「看完按下一步」。 */
 const zNow=()=>S.tz-(S.dro.inc?S.dro.z0:ST.L0);   // 與 DRO 的 Z 相同（課程中用直徑模式、往復台車刀）
 const xNow=()=>2*S.tx-(S.dro.inc?S.dro.x0:0);      // 與 DRO 的 XØ 相同
 const odEnd=()=>{const e=endZ();return 2*maxRin(e-3,e);};   // 端部外徑（游標卡尺量的值）
@@ -52,7 +52,8 @@ const LESSONS=[
         why:'機台現在是關機狀態，什麼都可以放心點。拖曳畫面空白處可以轉動視角，滾輪可以縮放；滑鼠移到零件上會顯示名稱。'},
       {t:'頭座：讓工件轉起來',part:'hs',d:'左邊的大箱子是頭座，裡面有主軸和變速齒輪。馬達帶動主軸，主軸再帶動夾頭和工件旋轉。'},
       {t:'點一下三爪夾頭',part:'ch',pick:'chuck',d:'夾頭裝在主軸前端，三支夾爪會同時收緊，把圓棒夾在正中心。點它會跳出選單，看看就好，點旁邊空白處就會關閉。'},
-      {t:'夾頭扳手：用完一定要取下',part:'ck',d:'用扳手轉夾頭上的方孔，就能鎖緊或放鬆夾爪。',
+      {t:'夾頭扳手：用完一定要取下',part:'ck',on:()=>{if(!S.keyIn){S.keyIn=true;updToolbar();}},   // 前面步驟可能點過扳手把它取下了，插回去才看得到
+        d:'夾頭上插著的紅色 T 形把手就是夾頭扳手。用扳手轉夾頭上的方孔，就能鎖緊或放鬆夾爪。看完按「下一步」。',
         why:'扳手插著就開車，扳手會被高速甩出去，這是車床最常見的重大事故之一。下一課會練習正確的順序。'},
       {t:'點一下工件',part:'wk',pick:'work',d:'工件就是被夾住、要被切削的材料。點工件會用游標卡尺量測，上方提示列會顯示全長與外徑。'},
       {t:'車刀與四方刀座',part:'tp',d:'四方刀座可以同時裝四支車刀，轉一下就能換刀。車刀伸出要短，刀尖要和工件中心一樣高。'},
@@ -249,7 +250,8 @@ const step=()=>LESSON&&!LESSON.fin?LESSON.L.steps[LESSON.i]:null;
 function enter(i){
   const L=LESSON;L.i=i;L.ok=false;L.warned='';
   L.b={tz:S.tz,tx:S.tx,pick:PICK.n,flips:S.xFlips,passes:S.passes,meas:S.meas};L.live='';
-  const st=step();if(st.part)focusPart(st.part);else if(st.cam)setCam(st.cam);
+  const st=step();if(st.on)st.on();
+  if(st.part)focusPart(st.part);else if(st.cam)setCam(st.cam);
   lessonUI();updNext();
 }
 function go(d){

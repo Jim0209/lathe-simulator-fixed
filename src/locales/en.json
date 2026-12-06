@@ -1015,7 +1015,7 @@
  "點一下三爪夾頭": "Click the 3-jaw chuck",
  "夾頭裝在主軸前端，三支夾爪會同時收緊，把圓棒夾在正中心。點它會跳出選單，看看就好，點旁邊空白處就會關閉。": "The chuck sits on the end of the spindle. Its three jaws close together and hold round bar exactly on center. Clicking it opens a menu: just have a look, then click an empty area to close it.",
  "夾頭扳手：用完一定要取下": "Chuck key: always remove it after use",
- "用扳手轉夾頭上的方孔，就能鎖緊或放鬆夾爪。": "Turning the key in the square socket on the chuck tightens or loosens the jaws.",
+ "夾頭上插著的紅色 T 形把手就是夾頭扳手。用扳手轉夾頭上的方孔，就能鎖緊或放鬆夾爪。看完按「下一步」。": "The red T-handle in the chuck is the chuck key. Turning the key in the square socket on the chuck tightens or loosens the jaws. Press \"Next\" when you are done reading.",
  "扳手插著就開車，扳手會被高速甩出去，這是車床最常見的重大事故之一。下一課會練習正確的順序。": "If the spindle starts with the key still in the chuck, the key is thrown out at high speed. This is one of the most common serious lathe accidents. The next lesson practices the correct order.",
  "點一下工件": "Click the workpiece",
  "工件就是被夾住、要被切削的材料。點工件會用游標卡尺量測，上方提示列會顯示全長與外徑。": "The workpiece is the material held in the chuck and cut. Clicking it measures it with a caliper; the bar at the top shows its length and diameter.",
