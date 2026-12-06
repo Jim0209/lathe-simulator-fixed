@@ -13,6 +13,7 @@ import {R3} from '../render/three/machine.js';
 import {dropPiece3D} from '../render/three/workpiece-mesh.js';
 import {log,msg} from '../ui/notify.js';
 import {TASK,taskUI} from '../features/tasks.js';
+import {recCut,recPartOff} from '../features/gallery.js';
 import {isTailOp,tailCut,tailEnter,tailLimit,tailOut,tailTool} from './tailstock.js';
 /* ---------- 背隙：手輪轉動 d（滑台座標）後滑台實際要移動多少 ---------- */
 export function blMove(ax,d){const B=blOf(ax),h=S.gap[ax]+d;return {h,mv:clamp(0,h-B,h)};}
@@ -44,7 +45,7 @@ export function moveTool(nx,nz){
     }
     S.tx=x;S.tz=z;
   }
-  if(removed>0){ST.dirty=true;detachCheck();}
+  if(removed>0){ST.dirty=true;recCut();detachCheck();}
   return true;
 }
 function engagement(x,z){
@@ -60,10 +61,10 @@ function detachCheck(){
   let any=false;for(let i=gap;i<ST.n;i++) if(r[i]>0){any=true;break;}
   if(!any) return;
   let s=gap;while(s<ST.n&&r[s]<=0)s++;
-  const piece={z0:s*ST.dz,r:Array.from(r.slice(s)),ri:Array.from(ST.ri.slice(s)),th:Array.from(ST.th.slice(s)),kn:Array.from(ST.kn.slice(s)),cut:Array.from(ST.cut.slice(s)),
+  const piece={z0:s*ST.dz,r:Array.from(r.slice(s)),ri:Array.from(ST.ri.slice(s)),th:Array.from(ST.th.slice(s)),th2:Array.from(ST.th2.slice(s)),cutIn:Array.from(ST.cutIn.slice(s)),kn:Array.from(ST.kn.slice(s)),cut:Array.from(ST.cut.slice(s)),
     ra:Array.from(ST.ra.slice(s)),rai:Array.from(ST.rai.slice(s)),pitch:ST.pitch,thBad:ST.thBad,t:0};
   for(let i=s;i<ST.n;i++){r[i]=0;ST.ri[i]=0;ST.th[i]=0;ST.th2[i]=0;ST.kn[i]=0;ST.ra[i]=0;ST.rai[i]=0;}
-  S.falling=piece;if(R3)dropPiece3D(piece);
+  S.falling=piece;if(R3)dropPiece3D(piece);recPartOff(piece);
   if(TASK){TASK.piece=piece;taskUI();}
   let e=0;for(let i=0;i<piece.r.length;i++) if(piece.r[i]>0) e=i;
   log(`工件已切斷落下，切下長度約 ${(e*ST.dz).toFixed(1)} mm`,'ok');msg('工件已切斷！切下的工件落入切屑盤。','ok');

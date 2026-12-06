@@ -22,6 +22,7 @@ import {droVals} from '../ui/dro.js';
 import {updAudio} from '../audio/audio.js';
 import {FOCUS,updFocus} from '../ui/cockpit.js';
 import {updTouchWheels} from '../ui/dock.js';
+import {recTick} from '../features/gallery.js';
 /* ---------- 主迴圈 ---------- */
 let last=performance.now(),acc=0;
 export function frame(now){
@@ -60,5 +61,6 @@ export function frame(now){
       $$('#droBtns [data-d]').forEach(b=>b.classList.toggle('on',(b.dataset.d==='abs'&&S.dro.inc)||(b.dataset.d==='rd'&&!S.dro.diam)||(b.dataset.d==='unit'&&S.dro.inch)));
       $('#droDial').textContent=`${(((Math.round(2*hwPos('x')/0.05))%100)+100)%100} 格`;}
   }
+  recTick(now);
   requestAnimationFrame(frame);
 }

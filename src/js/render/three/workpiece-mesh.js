@@ -11,13 +11,23 @@ import {compDir,hwPos} from '../../sim/compound.js';
 import {frac,tdM,tdTurn} from '../../sim/thread-dial.js';
 import {geom} from '../../sim/geometry.js';
 import {runs} from '../detail/canvas2d.js';
-import {addMesh,hash,tdTex} from './builders.js';
+import {hash,tdTex} from './builders.js';
 import {R3,buildDrill,buildTool,toolTipLocal} from './machine.js';
 import {TW,isTailOp,tailTool} from '../../sim/tailstock.js';
 import {drawDRO} from '../../ui/dro.js';
 /* ---------- 工件幾何（旋轉體）---------- */
 export function buildWork(){
-  const st=ST,dz=st.dz,m=MAT[S.mat];
+  const m=MAT[S.mat],geo=workGeo(ST,m,true);
+  if(R3.workMesh){R3.workG.remove(R3.workMesh);R3.workMesh.geometry.dispose();}
+  const mesh=new THREE.Mesh(geo,R3.workMat);mesh.castShadow=true;mesh.receiveShadow=true;R3.workG.add(mesh);R3.workMesh=mesh;
+  // 壓花
+  R3.knMeshes.forEach(k=>{R3.workG.remove(k);k.geometry.dispose();});R3.knMeshes=[];
+  for(const km of knurlMeshes(ST,m,R3.knTex)){R3.workG.add(km);R3.knMeshes.push(km);}
+  ST.dirty=false;R3.lastBuild=performance.now();
+}
+/* 旋轉體幾何：st 是工件輪廓（ST 或作品集的紀錄），held＝夾在夾頭上（第 0 片往夾頭內延伸 40 mm） */
+export function workGeo(st,m,held){
+  const dz=st.dz;
   const hasTh=st.th.some(v=>v>0)||st.th2.some(v=>v>0),SEG=hasTh?128:72;
   const cs=new Float32Array(SEG),sn=new Float32Array(SEG);for(let j=0;j<SEG;j++){const a=j/SEG*2*PI;cs[j]=Math.cos(a);sn[j]=Math.sin(a);}
   const cRaw=new THREE.Color(m.raw),cCut=new THREE.Color(m.cut),cIn=new THREE.Color(m.cut).multiplyScalar(0.8);
@@ -39,10 +49,10 @@ export function buildWork(){
   };
   const runsR=runs(st.r,i=>st.r[i]>0);
   for(const [a,b] of runsR){
-    const x0=a===0?-40:a*dz, riL=st.ri[a], rL=a===0?st.R0:st.r[a];
+    const x0=held&&a===0?-40:a*dz, riL=st.ri[a], rL=held&&a===0?st.R0:st.r[a];
     strip([{x:x0,r:riL,c:cRaw,raw:true},{x:x0,r:rL,c:cRaw,raw:true}]);
     // 外徑
-    const O=[];if(a===0)O.push({x:-40,r:st.R0,c:cRaw,raw:true,th:0});
+    const O=[];if(held&&a===0)O.push({x:-40,r:st.R0,c:cRaw,raw:true,th:0});
     for(let i=a;i<=b;i++){const cut=st.cut[i];O.push({x:i*dz,r:st.r[i],c:cut?cCut:cRaw,raw:!cut,th:st.th[i],th2:st.th2[i]});}
     let cur=[O[0]];
     for(let i=1;i<O.length;i++){const p=O[i-1],q=O[i];
@@ -56,22 +66,22 @@ export function buildWork(){
     strip([{x:b*dz,r:st.r[b],c:ec,th:0},{x:b*dz,r:st.ri[b],c:ec,th:0}]);
     // 內孔
     let anyIn=false;for(let i=a;i<=b;i++)if(st.ri[i]>0){anyIn=true;break;}
-    if(anyIn){const I=[];for(let i=b;i>=a;i--)I.push({x:i*dz,r:st.ri[i],c:st.cutIn[i]?cCut:cIn,th:0});if(a===0)I.push({x:-40,r:st.ri[0],c:cIn,th:0});
+    if(anyIn){const I=[];for(let i=b;i>=a;i--)I.push({x:i*dz,r:st.ri[i],c:st.cutIn[i]?cCut:cIn,th:0});if(held&&a===0)I.push({x:-40,r:st.ri[0],c:cIn,th:0});
       let cu=[I[0]];for(let i=1;i<I.length;i++){const p=I[i-1],q=I[i];
         if(Math.abs(q.r-p.r)>0.09&&p.x-q.x<=dz+1e-6){const xm=(p.x+q.x)/2;cu.push({x:xm,r:p.r,c:p.c,th:0});strip(cu);strip([{x:xm,r:p.r,c:cCut},{x:xm,r:q.r,c:cCut}]);cu=[{x:xm,r:q.r,c:q.c,th:0},q];}
         else cu.push(q);}
       strip(cu);}
   }
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));geo.setIndex(idx);geo.computeVertexNormals();
-  if(R3.workMesh){R3.workG.remove(R3.workMesh);R3.workMesh.geometry.dispose();}
-  const mesh=new THREE.Mesh(geo,R3.workMat);mesh.castShadow=true;mesh.receiveShadow=true;R3.workG.add(mesh);R3.workMesh=mesh;
-  // 壓花
-  R3.knMeshes.forEach(k=>{R3.workG.remove(k);k.geometry.dispose();});R3.knMeshes=[];
+  return geo;
+}
+export function knurlMeshes(st,m,knTex){
+  const dz=st.dz,out=[];
   for(const [a,b] of runs(st.kn,i=>st.kn[i]&&st.r[i]>0)){let r=0;for(let i=a;i<=b;i++)r=Math.max(r,st.r[i]);const L=(b-a+1)*dz;
-    const t=R3.knTex.clone();t.needsUpdate=true;t.repeat.set(2*PI*r/1.6,L/1.6);
+    const t=knTex.clone();t.needsUpdate=true;t.repeat.set(2*PI*r/1.6,L/1.6);
     const g=new THREE.CylinderGeometry(r+0.05,r+0.05,L,96,1,true);g.rotateZ(-PI/2);
-    const km=addMesh(R3.workG,g,new THREE.MeshStandardMaterial({map:t,bumpMap:t,bumpScale:3,metalness:0.85,roughness:0.35,color:m.cut}),a*dz+L/2,0,0);R3.knMeshes.push(km);}
-  ST.dirty=false;R3.lastBuild=performance.now();
+    const km=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:t,bumpMap:t,bumpScale:3,metalness:0.85,roughness:0.35,color:m.cut}));km.position.x=a*dz+L/2;out.push(km);}
+  return out;
 }
 export function dropPiece3D(piece){
   const dz=ST.dz,pts=[];let n=0;for(let i=0;i<piece.r.length;i++)if(piece.r[i]>0)n=i;

@@ -34,6 +34,7 @@
 <link rel="stylesheet" href="styles/controls.css">
 <link rel="stylesheet" href="styles/learn.css">
 <link rel="stylesheet" href="styles/cockpit.css">
+<link rel="stylesheet" href="styles/gallery.css">
 <link rel="stylesheet" href="styles/responsive.css">
 </head>
 <body>
@@ -109,7 +110,7 @@
   <aside class="drawer" id="drawer">
     <div class="dtabs" id="dtabs">
       <span class="handle" id="dHandle"></span>
-      <button data-tab="set" class="on">設定</button><button data-tab="mach">機台</button><button data-tab="data">數據</button><button data-tab="demo">DEMO</button><button data-tab="task">任務</button><button data-tab="lesson">教學</button><button data-tab="log">紀錄</button>
+      <button data-tab="set" class="on">設定</button><button data-tab="mach">機台</button><button data-tab="data">數據</button><button data-tab="demo">DEMO</button><button data-tab="task">任務</button><button data-tab="lesson">教學</button><button data-tab="gal">作品</button><button data-tab="log">紀錄</button>
       <button class="dclose" id="dClose" title="收起面板">✕</button>
     </div>
     <div class="dbody">
@@ -203,6 +204,15 @@
       <div class="dpane" data-pane="lesson"><div id="lessonBox"></div></div>
       <!-- 加工任務 -->
       <div class="dpane" data-pane="task"><div id="taskBox"></div></div>
+      <!-- 作品集 -->
+      <div class="dpane" data-pane="gal">
+        <h3 style="margin-top:0">作品集</h3>
+        <div class="hint" id="galRec" style="margin:0 0 8px"></div>
+        <div class="row2"><button class="btn" id="galKeep">收藏夾頭上的工件</button><button class="btn" id="galPiece" disabled>收藏切下的工件</button></div>
+        <div class="row2" style="margin-top:6px"><button class="btn sm" id="galImport">匯入作品檔…</button><input type="file" id="galFile" accept=".json,application/json" hidden></div>
+        <div class="hint">每一刀都會自動記錄。收藏後可用 3D 檢視旋轉觀看、逐刀重播當初的切削過程，也能下載檔案、匯出 STL（3D 列印）或產生分享連結。作品集存在這個瀏覽器裡。</div>
+        <div class="gallist" id="galList"></div>
+      </div>
       <!-- 紀錄 -->
       <div class="dpane" data-pane="log">
         <div style="display:flex;justify-content:flex-end;margin-bottom:6px"><button class="btn sm" id="bLogClr">清除紀錄</button></div>
@@ -303,6 +313,14 @@
   <div class="mact"><button class="btn" data-close>取消</button><button class="big" id="mcOk">確定</button></div>
 </div></div>
 <div class="modal" id="mTask"><div class="mbox wide" id="mTaskBox"></div></div>
+<div class="modal" id="mGal"><div class="mbox gal3d">
+  <div class="g3h"><h2 id="g3Name" data-noi18n></h2><button class="btn sm" data-close title="關閉">✕</button></div>
+  <div class="g3view" id="g3View"></div>
+  <div class="g3info" id="g3Info"></div>
+  <div class="g3rep" id="g3Rep"><button class="btn sm" id="g3Play">▶ 重播切削過程</button><input type="range" id="g3Step" min="0" max="0" value="0"><span id="g3Lbl"></span></div>
+  <ol class="g3steps" id="g3Steps"></ol>
+  <div class="mact"><button class="btn hide" id="g3Add">加入作品集</button><button class="btn" id="g3File">下載檔案</button><button class="btn" id="g3Stl">匯出 STL</button><button class="btn" id="g3Share">分享連結</button><button class="big" data-close>關閉</button></div>
+</div></div>
 <div class="modal" id="mAbout"><div class="mbox">
   <h2>關於本模擬器</h2>
   <p style="margin:6px 0 10px">傳統車床操作模擬器：以 3D 呈現普通車床，可直接轉動手輪、扳動操作桿、觀察切削過程，並附 DEMO 示範、零件介紹、計算練習與隨堂測驗。</p>
