@@ -64,7 +64,7 @@ const LESSONS=[
         why:'扳手插著就開車，扳手會被高速甩出去，這是車床最常見的重大事故之一。下一課會練習正確的順序。'},
       {t:'點一下工件',part:'wk',pick:'work',d:'工件就是被夾住、要被切削的材料。點工件會用游標卡尺量測，上方提示列會顯示全長與外徑。'},
       {t:'車刀與四方刀座',part:'tp',d:'四方刀座可以同時裝四支車刀，轉一下就能換刀。車刀伸出要短，刀尖要和工件中心一樣高。'},
-      {t:'往復台：帶著車刀走',part:'sd',d:'刀座下面依序是小刀台、橫向滑座和床鞍，整組叫往復台。往復台沿著床軌左右移動，車刀就跟著走。'},
+      {t:'往復台：帶著車刀走',part:'ap',mark:'往復台',d:'床鞍跨在床軌上，上面依序裝著橫向滑座、小刀台和刀座；床鞍前面掛著護板，縱向手輪和各操作桿都在護板上。床鞍和護板合起來叫往復台，沿著床軌左右移動，車刀就跟著走。'},
       {t:'轉動縱向手輪，讓車刀左右移動',part:'aw',done:b=>Math.abs(S.tz-b.tz)>=5,
         d:'拖曳 3D 機台上的大手輪轉圈，或用畫面下方的「縱向手輪 Z」，也可以把滑鼠移到手輪上滾動滾輪。',
         why:'往復台左右移動的方向叫 Z 軸，和主軸平行，決定車多長。'},
@@ -73,9 +73,9 @@ const LESSONS=[
         why:'前後移動的方向叫 X 軸，和主軸垂直，決定切多深、車出多大的直徑。'},
       {t:'點一下主軸操作桿',part:'sp',pick:'sp',d:'主軸操作桿控制主軸正轉、停止與反轉。現在沒有開電源，選了也不會轉，下一課才會開車。'},
       {t:'點一下尾座',part:'ts',pick:'tail',d:'尾座在床台右邊，可以裝頂心撐住長工件，或裝鑽頭在工件中心鑽孔。點它會跳出選單，看看就好。'},
-      {t:'電氣箱與緊急停止按鈕',part:'es',d:'床腳的電氣箱有總電源、切削液和工作燈開關。紅色蘑菇頭是緊急停止按鈕。',
+      {t:'電氣箱與緊急停止按鈕',part:'es',d:'床腳的電氣箱有總電源、切削液和工作燈開關。緊急停止按鈕在頭座正面，是黃色底座上的紅色蘑菇頭。',
         why:'發生任何意外，第一個動作就是拍下緊急停止按鈕，所以每次開機前都要先確認它在哪裡。'},
-      {t:'床台與床軌',part:'wy',d:'最下面的床台承載整台機器，上面的床軌是經過研磨的精密滑軌，往復台和尾座都在上面滑動。',
+      {t:'床台與床軌',part:'wy',mark:'床台與床軌',d:'最下面的床台承載整台機器，上面的床軌是經過研磨的精密滑軌，往復台和尾座都在上面滑動。',
         why:'床軌決定車床的精度，不可以把工具、量具放在床軌上。'},
     ],
     end:'你已經認識車床的主要部位。下一課學怎麼安全地開機、停機。'},
@@ -194,14 +194,14 @@ const LESSONS=[
         why:'車端面時，越接近中心切削速度越低，表面會稍微粗一點，這是正常的。'},
       {t:'在新的端面重新按「Z0」',part:'dr',done:()=>S.dro.zset&&Math.abs(S.dro.z0-S.tz)<0.01&&S.dro.z0<ST.L0-0.2,
         d:'刀尖現在就在車好的端面上，再按一次「Z0」。以後量長度都從這個新端面算起。'},
-      {t:'X 對刀：先試車一小段外徑',part:'cw',done:()=>zNow()<=-5&&odEnd()<2*ST.R0-0.2,
+      {t:'X 對刀：先試車一小段外徑',part:'aw',done:()=>zNow()<=-5&&odEnd()<2*ST.R0-0.2,
         d:'先往右退出端面，再把刀尖移到 XØ 49 左右（比外徑小 1 mm）。然後往夾頭方向搖縱向手輪，車出約 5 mm 長的一段外徑。',
         why:'X 對刀要用車出來、量得到的直徑，所以先車一小段。'},
       {t:'只退 Z，X 不要動',part:'aw',done:()=>S.tz>endZ()+1&&Math.abs(2*S.tx-odEnd())<0.01,
         d:'只轉縱向手輪，讓車刀往右離開工件。橫向手輪千萬不要動，刀尖的 X 位置要停在剛剛車出的直徑上。',
         bad:()=>S.tz>endZ()+1&&Math.abs(2*S.tx-odEnd())>=0.01?'X 動到了：刀尖已經不在剛才車的直徑上。請再車一小段外徑，然後只退 Z。':''},
       measureStep('停車，量剛才車的外徑','把主軸停下來，等它完全停止後點工件（或「機台」分頁的「游標卡尺量測」）。上方提示列會顯示「端部外徑」，把數字記下來。'),
-      {t:'輸入量得的直徑，按「對刀設定 X」',part:'dr',done:()=>S.dro.xset&&S.dro.diam&&Math.abs(xNow()-odEnd())<0.02&&Math.abs(2*S.tx-odEnd())<0.01,
+      {t:'輸入量得的直徑，按「對刀設定 X」',done:()=>S.dro.xset&&S.dro.diam&&Math.abs(xNow()-odEnd())<0.02&&Math.abs(2*S.tx-odEnd())<0.01,
         bad:()=>Math.abs(2*S.tx-odEnd())>=0.01?'X 動到了：刀尖已經不在量測的直徑上，這樣設定 X 會不準。請再車一小段外徑、只退 Z、停車量測，再輸入。':'',
         d:'到「機台」分頁的 DRO，在輸入框填入剛才量到的端部外徑，再按「對刀設定 X」。XØ 會變成你輸入的數字。',
         why:'模擬器的 X 讀數其實本來就是準的；但真的車床換刀、換工件後，X 要這樣重新對刀才會準。'},
@@ -259,7 +259,7 @@ function enter(i){
   L.b={tz:S.tz,tx:S.tx,pick:PICK.n,flips:S.xFlips,passes:S.passes,meas:S.meas};L.live='';
   L.act=performance.now();L.sig='';L.nudged=false;
   const st=step();if(st.on)st.on();
-  if(st.part)focusPart(st.part);else if(st.cam)setCam(st.cam);
+  if(st.part)focusPart(st.part,st.mark);else if(st.cam)setCam(st.cam);
   lessonUI();updNext();
 }
 function go(d){
@@ -289,7 +289,7 @@ export function lessonStep(){
   const n=LESSON.L.steps.length,t=`第 ${LESSON.L.no} 課 ${LESSON.i+1}/${n}：${st.t}`;
   if(LESSON.ok)return {cls:'ok',t:`✓ ${st.t}`};
   if(!st.pick&&!st.done)return {cls:'lesson',t,btn:'下一步',act:()=>go(1)};
-  return {cls:'lesson',t,part:st.part};
+  return {cls:'lesson',t,part:st.part,mark:st.mark};
 }
 /* 每 0.25 秒檢查目前步驟是否完成 */
 function tick(){
@@ -351,7 +351,7 @@ export function lessonUI(){
     `<div class="lsn-btns">${show}`+
     `<button class="btn${act?'':' primary'}" id="lsNext">${nxTx}</button>`+
     `<button class="btn" id="lsBack"${LESSON.i?'':' disabled'}>◀ 上一步</button><button class="btn" id="lsQuit">離開課程</button></div>`;
-  if(st.part)$('#lsShow').onclick=()=>focusPart(st.part);
+  if(st.part)$('#lsShow').onclick=()=>focusPart(st.part,st.mark);
   $('#lsNext').onclick=()=>go(1);$('#lsBack').onclick=()=>go(-1);
   $('#lsQuit').onclick=()=>confirmBox('離開課程？','機台會維持現在的狀態，之後可以從課程列表重新開始。',stopLesson);
 }

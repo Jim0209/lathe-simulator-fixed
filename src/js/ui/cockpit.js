@@ -63,7 +63,7 @@ export function initCockpit(){
   $('#bPip').onclick=()=>{const h=$('#pip').classList.toggle('hide');$('#bPip').classList.toggle('on',!h);};
   if(isPhone()||window.innerHeight<560){$('#pip').classList.add('hide');}else $('#bPip').classList.add('on');
   setDrawer(window.innerWidth>=1280);
-  $('#nbGo').onclick=()=>{if(FLASH&&performance.now()<FLASH.until){clearFlash();return;}const n=nextStep();if(n.act)n.act();else if(n.part)focusPart(n.part);};
+  $('#nbGo').onclick=()=>{if(FLASH&&performance.now()<FLASH.until){clearFlash();return;}const n=nextStep();if(n.act)n.act();else if(n.part)focusPart(n.part,n.mark);};
   // 直立手機提示轉橫向
   if(isPhone()&&window.innerHeight>window.innerWidth){const h=$('#rotHint');h.classList.add('on');setTimeout(()=>h.classList.remove('on'),6000);}
 }
@@ -85,7 +85,7 @@ export function nextStep(){
   return {cls:'ok',t:`就緒｜${OPS[S.op].tn}｜${S.N} rpm｜f ${S.op==='thread'?S.pitch:S.f}｜已切削 ${S.cutTime.toFixed(1)} 秒`,btn:'看數據',act:()=>showTab('data')};
 }
 export let FOCUS=null;
-export function focusPart(id){
+export function focusPart(id,name){   // name：標記上顯示的名稱，預設用零件名稱（課程可用整組的名稱，例如「往復台」）
   if(!R3)return;const p=parts3D().find(x=>x.id===id);if(!p)return;
   let v;if(id==='nz'){if(!R3.nozzleLocal)return;v=R3.crossG.localToWorld(R3.nozzleLocal.clone());}else v=new THREE.Vector3(...p.p);
   R3.follow=false;R3.camMode='free';$$('#camsel button').forEach(b=>b.classList.remove('on'));
@@ -99,7 +99,7 @@ export function focusPart(id){
     R3.cam.position.add(right);R3.ctl.target.add(right);
   }
   R3.ctl.update();
-  FOCUS={v,until:performance.now()+4000};$('#fmarkT').textContent=p.name;$('#fmark').style.display='block';
+  FOCUS={v,until:performance.now()+4000};$('#fmarkT').textContent=name||p.name;$('#fmark').style.display='block';
   $('#banner').className='banner';$('#tip').style.display='none';hidePop();
   if(isPhone())setDrawer(false);
 }
