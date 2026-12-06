@@ -1,0 +1,26 @@
+/* tasks.css — Machining tasks: drawings, requirement tables and grading. */
+/* 加工任務 */
+.taskgrid b{display:block;margin-top:3px}
+.taskgrid em{float:right;font-style:normal;font-family:var(--mono);font-size:12px;color:var(--green)}
+.lv{display:inline-block;font-size:10.5px;font-weight:700;border-radius:4px;padding:0 5px;margin-right:5px;vertical-align:1px;background:var(--green2);color:var(--green)}
+.lv.lv2{background:var(--amber2);color:#8a5a00}.lv.lv3{background:var(--red2);color:#a3221e}
+.taskhd{font-size:15px;font-weight:700;margin-bottom:6px}
+.tdraw{border:1px solid var(--line);border-radius:8px;background:#fbfcfd;margin:6px 0 8px;cursor:zoom-in}
+.tdraw.big{cursor:default}
+.tdraw svg{display:block;width:100%;height:auto}
+.tasktb td,.tasktb th{padding:4px 5px;font-size:12.5px;vertical-align:top}
+.tasktb small,.gtb small{display:block;color:var(--muted);font-size:11px}
+.tasktb .mono,.gtb .mono{font-family:var(--mono)}
+.tips{margin:4px 0;padding-left:18px;font-size:12.5px}.tips li{margin:3px 0}
+.tkbtns{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}.tkbtns .big{grid-column:1/-1}
+.mbox.wide{width:min(640px,100%);max-height:calc(100dvh - 32px);overflow:auto}
+.gwrap{display:flex;align-items:baseline;gap:8px;margin:4px 0 10px}
+.gscore{font-family:var(--mono);font-size:42px;font-weight:700;line-height:1}
+.gof{font-family:var(--mono);color:var(--muted)}
+.glab{font-weight:900;font-size:17px;margin-left:6px}
+.gscore.ok,.glab.ok{color:var(--green)}.gscore.no,.glab.no{color:var(--red)}
+.gtb td,.gtb th{font-size:12.5px;vertical-align:top}
+.vk{font-weight:700;white-space:nowrap;font-family:var(--mono)}.vk.v2{color:var(--green)}.vk.v1{color:#8a5a00}.vk.v0{color:var(--red)}
+.gmeta{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:8px}
+.btn.sm{padding:3px 9px;font-size:12px}
+.btn.danger{border-color:#e7a29e;color:var(--red)}

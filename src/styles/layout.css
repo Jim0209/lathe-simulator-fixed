@@ -1,0 +1,11 @@
+/* layout.css — Page header, top-level tabs and main grid. */
+header{background:#1d2a30;color:#fff;padding:10px 18px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:900;letter-spacing:.5px;color:#fff}
+header h1 small{font-weight:400;font-size:12px;color:#b8c6cd;margin-left:8px}
+.tabs{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+.tabs button{background:#2a3a42;color:#e6eef2;border:1px solid #42545d;border-radius:6px;padding:6px 14px;cursor:pointer}
+.tabs button.on{background:#e1efe8;color:#1d2a30;border-color:#e1efe8;font-weight:700}
+main{padding:14px;max-width:1520px;margin:0 auto}
+.view{display:none}.view.on{display:block}
+.simgrid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px}
+@media (max-width:1100px){.simgrid{grid-template-columns:1fr}}

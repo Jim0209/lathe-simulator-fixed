@@ -1,0 +1,62 @@
+/**
+ * Entry point: loads every module in order and starts the app.
+ * Conventional Lathe Simulator · Copyright (c) 2026 Sam Lin · MIT License (see LICENSE)
+ */
+// Evaluation order matters: modules are listed in dependency-safe order and are also
+// concatenated in this order by tools/build.py.
+import './core/dom.js';
+import './i18n/i18n.js';
+import './core/math.js';
+import './data/catalog.js';
+import './sim/state.js';
+import './sim/workpiece.js';
+import './sim/cutting.js';
+import './sim/compound.js';
+import './sim/thread-dial.js';
+import './sim/motion.js';
+import './sim/programs.js';
+import './sim/particles.js';
+import './sim/geometry.js';
+import './render/detail/canvas2d.js';
+import './render/detail/detail-view.js';
+import './ui/readouts.js';
+import './render/three/builders.js';
+import './render/three/machine.js';
+import './render/three/workpiece-mesh.js';
+import './render/three/camera.js';
+import './render/three/power.js';
+import './input/pointer.js';
+import './ui/labels.js';
+import './ui/notify.js';
+import './ui/controls.js';
+import './ui/dro.js';
+import './audio/audio.js';
+import './ui/dialogs.js';
+import './features/demo.js';
+import './features/tasks.js';
+import './ui/cockpit.js';
+import './ui/mobile.js';
+import './ui/dock.js';
+import './app/loop.js';
+import './features/practice.js';
+import './features/quiz.js';
+
+import {$} from './core/dom.js';
+import {newStock} from './sim/workpiece.js';
+import {updReadouts} from './ui/readouts.js';
+import {init3D} from './render/three/machine.js';
+import {initParts} from './ui/labels.js';
+import {log,msg} from './ui/notify.js';
+import {bind,initUI,updStart,updToolbar} from './ui/controls.js';
+import {demoUI} from './features/demo.js';
+import {taskUI} from './features/tasks.js';
+import {initCockpit} from './ui/cockpit.js';
+import {initTouchWheels} from './ui/dock.js';
+import {frame} from './app/loop.js';
+/* ---------- 啟動 ---------- */
+initUI();bind();newStock(true);
+try{init3D();}catch(err){console.error(err);$('#stage').insertAdjacentHTML('beforeend','<div class="err3d">3D 顯示載入失敗：'+err.message+'</div>');}
+initParts();initTouchWheels();initCockpit();demoUI();taskUI();updToolbar();updStart();updReadouts();
+log('歡迎使用！請直接在 3D 車床上操作，或依右側「開機檢查」步驟進行。','info');
+msg('開機步驟：點電氣箱「總電源」→ 取下夾頭扳手 → 關上夾頭護罩 → 主軸操作桿扳「正轉」→ 轉動手輪切削。','info');
+requestAnimationFrame(frame);

@@ -1,0 +1,28 @@
+/**
+ * Materials, operations, speeds, feeds, pitches and machine constants.
+ * Conventional Lathe Simulator · Copyright (c) 2026 Sam Lin · MIT License (see LICENSE)
+ */
+/* ---------- 資料 ---------- */
+export const MAT={
+  s20c:{raw:'#4a4743',cut:'#d5d9dd',name:'低碳鋼 S20C',kc:2000,vc:{hss:30,carb:150},c1:'#7d858d',c2:'#c3c9cf',chip:'#8e959c',curl:true},
+  s45c:{raw:'#3d3b39',cut:'#cdd2d7',name:'中碳鋼 S45C',kc:2300,vc:{hss:25,carb:120},c1:'#6f7880',c2:'#b8bfc6',chip:'#858c93',curl:true},
+  sus304:{raw:'#9ba0a3',cut:'#e1e4e7',name:'不鏽鋼 SUS304',kc:2600,vc:{hss:15,carb:90},c1:'#8b9298',c2:'#d4d8dc',chip:'#a7adb2',curl:true},
+  al6061:{raw:'#b4b9be',cut:'#eef1f4',name:'鋁合金 6061',kc:800,vc:{hss:90,carb:400},c1:'#a3abb2',c2:'#e9edf0',chip:'#c9d0d6',curl:true},
+  c3604:{raw:'#a3843d',cut:'#efcd70',name:'快削黃銅 C3604',kc:1000,vc:{hss:60,carb:250},c1:'#a8873a',c2:'#ecd58c',chip:'#d4b25a',curl:false},
+  fc250:{raw:'#3a3b3c',cut:'#9a9fa4',name:'灰鑄鐵 FC250',kc:1200,vc:{hss:20,carb:100},c1:'#4f555a',c2:'#8f969c',chip:'#5c6267',curl:false}
+};
+export const OPS={
+  turn:{name:'外徑車削',tool:'turn',tn:'外徑車刀',desc:'車刀沿工件軸向往主軸頭方向縱向進給，使外徑變小。每按一次「開始切削」車一刀，直徑減少 2a。'},
+  face:{name:'端面車削',tool:'turn',tn:'外徑車刀',desc:'車刀在端面以橫向進給由外往中心切削，使端面平整並決定長度。須退開尾座。'},
+  bore:{name:'搪孔',tool:'bore',tn:'搪孔刀（內孔車刀）',desc:'以搪孔刀在預鑽孔內縱向進給，擴大內徑。選取時會先以鑽頭預鑽孔。'},
+  thread:{name:'車外螺紋',tool:'thread',tn:'60° 螺紋車刀',desc:'半螺帽與導螺桿嚙合，往復台每轉移動一個螺距。複式刀座偏轉 29.5°，分多刀逐次進刀至螺紋深度 0.6134P。'},
+  taper:{name:'錐度車削',tool:'turn',tn:'偏轉複式刀座',desc:'將複式刀座偏轉 α 角，車刀沿斜線進給車出短錐度（小端在尾座側）。錐度 tan α = (D − d)／(2ℓ)。'},
+  knurl:{name:'壓花',tool:'knurl',tn:'壓花刀',desc:'以壓花輪擠壓工件表面形成菱形花紋，宜用低轉速、較大進給並加切削油。'},
+  profile:{name:'仿形車削',tool:'profile',tn:'35° 仿形車刀',desc:'35° 菱形刀片可車削凹弧、圓球等複雜外形；刀具左側刃幾乎垂直，可往主軸頭方向車出肩部。DEMO「西洋棋兵」使用此刀。'},
+  part:{name:'切斷',tool:'part',tn:'切斷刀',desc:'切斷刀橫向進給至中心將工件切下。刀尖須與中心等高、伸出要短，進給量宜小（0.05～0.12 mm/rev）。須退開尾座。'}
+};
+export const SPEEDS=[45,70,110,180,280,450,710,1120,1800];
+export const FEEDS=[0.05,0.08,0.1,0.12,0.15,0.2,0.25,0.3,0.4];
+export const PITCHES=[0.75,1,1.25,1.5,1.75,2,2.5,3];
+export const NOSES=[0.2,0.4,0.8,1.2,1.6];
+export const MOTOR_KW=5.5, ETA=0.8;

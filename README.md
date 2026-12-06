@@ -20,7 +20,7 @@
 一個在瀏覽器裡就能操作的 **3D 傳統車床（普通車床／高速車床）模擬器**，給機械科學生、職訓學員與老師使用。
 直接用滑鼠或手指轉動縱向、橫向手輪，扳動主軸操作桿、自動進給桿與半螺帽，就能看到車刀切削工件、切屑飛出、數位顯示器（DRO）讀值變化；也可以選擇 DEMO，讓機台自動做出階級軸、螺桿、西洋棋兵、陀螺等成品。
 
-整個程式只有**一個 HTML 檔**，不用安裝、不需要伺服器，電腦、平板、手機都能用。
+發布版只有**一個 HTML 檔**（由 `src/` 裡分資料夾的模組化原始碼建置而成），不用安裝、不需要伺服器，電腦、平板、手機都能用。
 
 ### 特色
 
@@ -36,7 +36,7 @@
 - **學習內容**：37 個零件的 3D 介紹、車床規格與種類、車刀幾何、切削劑、安全守則；9 種題型的計算練習與隨堂測驗。
 - **單畫面操作台**：下一步提示會帶你完成開機流程，手輪與常用開關都在畫面下方，不用捲動頁面。電腦、平板、手機（直立或橫向）都會依螢幕大小自動調整版面：手機直立時面板改為底部抽屜，橫向時改為右側浮動面板，轉向時會自動收起面板。在手機、平板上按「全螢幕」會收掉瀏覽器網址列（iPhone 的 Safari 不支援，只會放大 3D 畫面）。
 - **省電繪圖**：畫面沒有變化時不重繪 3D（閒置約每秒 1 次），最高約 60 fps；不動的機台零件合併繪製，減少約四成繪圖指令；高解析螢幕會限制畫布像素，效能不足時自動降低解析度；切到背景分頁時暫停音效，適合在平板、手機或教室電腦上長時間開著。
-- **三種語言**：繁體中文、简体中文（使用中國大陸慣用術語，如卡盤、絲槓、鏜孔）、English，依瀏覽器語系自動切換，其他語系預設英文；右上角可手動切換。
+- **三種語言**：預設英文；繁體中文、简体中文（使用中國大陸慣用術語，如卡盤、絲槓、鏜孔）依瀏覽器語系自動切換，其他語系一律英文；右上角可手動切換。
 
 ### 快速開始
 
@@ -66,37 +66,74 @@ python -m http.server 8000
 
 ### 語言設定
 
-- 自動：依瀏覽器語系（`zh-TW`、`zh-HK` → 繁中；`zh-CN`、`zh-SG`、`zh` → 简中；`en` → 英文；其他 → 英文）。
-- 手動：右上角語言選單；或在網址後加上 `#lang-tw`、`#lang-cn`、`#lang-en`。
+- 預設語言是**英文**。
+- 自動：依瀏覽器語系（`zh-TW`、`zh-HK`、`zh-MO`、`zh-Hant` → 繁中；`zh-CN`、`zh-SG`、`zh` → 简中；`en` → 英文；其他 → 英文）。
+- 手動：右上角語言選單（選擇會記在瀏覽器）；或在網址後加上 `#lang-tw`、`#lang-cn`、`#lang-en`。
+- 優先順序：網址 `#lang-…` → 上次手動選擇 → 瀏覽器語系 → 英文。
+- 翻譯在 three.js 載入前就套用，英文使用者不會先看到中文畫面。
 
 ### 專案結構
 
 ```
 lathe-simulator/
-├── index.html              ← 發布用的完整程式（直接開啟或部署）
-├── src/
-│   ├── lathe.src.html      ← 原始碼（繁體中文介面文字）
-│   └── i18n/
-│       ├── en.json         ← 英文翻譯（key 為繁中原文）
-│       └── zh-CN-terms.json← 簡中機械術語對照（卡盤、絲槓、鏜孔…）
-├── tools/build.py          ← 產生 index.html（含三語字典）
-├── docs/                   ← 截圖
-├── CHANGELOG.md          ← 版本更新紀錄
+├── index.html                ← 建置產物：發布用的單檔程式（直接開啟或部署；請勿手動修改）
+├── src/                      ← 原始碼
+│   ├── index.html            ← 頁面結構；開發時用它，直接載入下面的 CSS 與 ES 模組
+│   ├── styles/               ← 樣式表（依層疊順序）
+│   │   ├── base.css          ← 色彩、字型變數與重設
+│   │   ├── layout.css · components.css · stage.css · dialogs.css · tasks.css
+│   │   ├── touch.css · controls.css · learn.css · cockpit.css
+│   │   └── responsive.css    ← 平板、手機（直立／橫向）版面
+│   ├── js/
+│   │   ├── main.js           ← 進入點：依序載入所有模組並啟動
+│   │   ├── core/             ← DOM 與數學小工具
+│   │   ├── i18n/             ← 語系偵測與翻譯（messages.generated.js 由建置產生）
+│   │   ├── data/             ← 材料、加工方式、轉速、進給、螺距等資料
+│   │   ├── sim/              ← 模擬核心：機台狀態、工件、切削、小刀台、牙標、背隙、自動程序、切屑
+│   │   ├── render/three/     ← 3D 車床（three.js）、工件網格、相機、省電繪圖
+│   │   ├── render/detail/    ← 「放大圖 A」2D 繪圖
+│   │   ├── input/            ← 滑鼠／觸控直接操作 3D 零件
+│   │   ├── ui/               ← 操作台、面板、DRO、訊息與下一步提示、零件標示、手機版面
+│   │   ├── audio/            ← Web Audio 音效
+│   │   ├── features/         ← DEMO、加工任務與評分、計算練習、隨堂測驗
+│   │   └── app/loop.js       ← 主迴圈
+│   └── locales/
+│       ├── en.json           ← 英文翻譯（key 為繁中原文）
+│       └── zh-CN-terms.json  ← 簡中機械術語對照（卡盤、絲槓、鏜孔…）
+├── tools/
+│   ├── build.py              ← 建置：產生三語字典，把 src/ 打包成 index.html
+│   └── serve.py              ← 本機開發伺服器
+├── tests/smoke_test.py       ← 瀏覽器冒煙測試（Playwright）
+├── docs/                     ← 截圖
+├── CHANGELOG.md              ← 版本更新紀錄
 ├── LICENSE
 └── README.md
 ```
 
+### 開發
+
+1. 安裝工具：`pip install opencc-python-reimplemented playwright`（測試另需 `python -m playwright install chromium`，或已安裝 Chrome）。
+2. 執行 `python tools/build.py`：產生翻譯字典 `src/js/i18n/messages.generated.js`，並重新打包 `index.html`，同時列出還沒有英文翻譯的字串。
+3. 執行 `python tools/serve.py`，開啟 `http://localhost:8000/src/` 是開發版（直接載入各模組，改完重新整理即可）；`http://localhost:8000/` 是打包後的發布版。
+   開發版請用這個伺服器，不要用 `python -m http.server`：後者在 Windows 上同時載入四十個模組時會有部分連線被拒。
+4. 修改完成後再執行一次 `python tools/build.py`，並執行 `python tests/smoke_test.py` 確認五種瀏覽器語系（英文、法文→英文、繁中、香港→繁中、簡中）都能正確載入、沒有錯誤、任務評分與 DEMO 正常。
+
+模組慣例（打包工具依賴這些規則）：
+- `import` 一律寫在同一行；`three`、`three/addons/…` 由 `src/index.html` 的 import map 指到 CDN。
+- 只用 `export const|let|function|class` 匯出；所有模組的頂層名稱不可重複（打包後共用同一個作用域）。
+- 新增模組要加進 `src/js/main.js` 的載入清單；新增樣式表要加進 `src/index.html` 的 `<link>`。
+- 匯入的變數不能在別的模組重新指定，請在擁有它的模組提供函式（例如 `setTask()`、`clearFlash()`）。
+
 ### 修改文字與翻譯
 
-1. 修改 `src/lathe.src.html`（介面文字以繁體中文撰寫）。
-2. 安裝 OpenCC：`pip install opencc-python-reimplemented`
-3. 執行 `python tools/build.py`，會重新產生 `index.html`，並列出還沒有英文翻譯的字串。
-4. 把缺少的字串加進 `src/i18n/en.json`（含 `${...}` 的範本請保留原樣），再執行一次。
-   簡體中文由 OpenCC 自動轉換，再套用 `zh-CN-terms.json` 的術語對照。
+1. 介面文字以繁體中文寫在 `src/index.html` 與 `src/js/` 裡。
+2. 執行 `python tools/build.py`，把列出的缺少字串加進 `src/locales/en.json`（含 `${...}` 的範本請保留原樣），再執行一次。
+3. 簡體中文由 OpenCC 自動轉換，再套用 `zh-CN-terms.json` 的術語對照。
+4. 版本號在 `src/index.html` 的「關於」視窗（`版本` 欄位），發新版時請一併更新。
 
 ### 技術
 
-純 HTML／CSS／JavaScript，3D 使用 [three.js](https://threejs.org/)（WebGL），音效使用 Web Audio API 即時合成，沒有其他相依套件。
+純 HTML／CSS／JavaScript（ES 模組），3D 使用 [three.js](https://threejs.org/)（WebGL），音效使用 Web Audio API 即時合成，執行時沒有其他相依套件；建置只需要 Python 與 OpenCC，不需要 Node.js。
 
 ### 授權與作者
 
@@ -116,7 +153,7 @@ lathe-simulator/
 A **3D conventional (engine) lathe simulator** that runs in the browser, made for machining students, vocational trainees and teachers.
 Turn the carriage and cross-slide handwheels with your mouse or finger, pull the spindle lever, auto-feed lever and half-nut, and watch the tool cut, the chips fly and the digital readout (DRO) change. Or pick a DEMO and let the machine produce a stepped shaft, a threaded rod, a chess pawn, a spinning top and more.
 
-The whole app is **a single HTML file** — no install, no server — and works on desktop, tablet and phone.
+The released app is **a single HTML file** (built from the modular sources in `src/`) — no install, no server — and works on desktop, tablet and phone.
 
 ### Features
 
@@ -132,7 +169,7 @@ The whole app is **a single HTML file** — no install, no server — and works 
 - **Learning content**: a 3D guide to 37 lathe parts, specifications and lathe types, tool geometry, cutting fluids, safety rules; calculation practice (9 problem types) and a quiz.
 - **Single-screen cockpit**: a "next step" bar walks you through start-up; handwheels and key controls sit under the machine, so you never have to scroll. The layout adapts to desktop, tablet and phone (portrait or landscape): on a portrait phone the panel becomes a bottom drawer, in landscape a floating side panel, and it closes itself when you rotate the device. On phones and tablets, "Full screen" also hides the browser's address bar (not supported by Safari on iPhone, where it only enlarges the 3D view).
 - **Power-friendly rendering**: the 3D view is not redrawn while nothing changes (about once a second when idle) and is capped at about 60 fps; static machine parts are merged, cutting draw calls by about 40%; the canvas resolution is limited on high-DPI screens and lowered automatically if the device can't keep up; sound pauses in a background tab — fine to leave open on tablets, phones and classroom PCs.
-- **Three languages**: Traditional Chinese, Simplified Chinese (mainland terminology) and English, picked from the browser language with English as the fallback; switch any time from the header.
+- **Three languages**: English by default; Traditional Chinese and Simplified Chinese (mainland terminology) are picked automatically from the browser language, anything else gets English; switch any time from the header.
 
 ### Quick start
 
@@ -162,37 +199,75 @@ You can also double-click `index.html`. three.js and the fonts load from a CDN, 
 
 ### Language
 
-- Automatic from the browser (`zh-TW`, `zh-HK` → Traditional; `zh-CN`, `zh-SG`, `zh` → Simplified; `en` → English; anything else → English).
-- Manual: the language menu in the header, or add `#lang-tw`, `#lang-cn` or `#lang-en` to the URL.
+- The default language is **English**.
+- Automatic from the browser (`zh-TW`, `zh-HK`, `zh-MO`, `zh-Hant` → Traditional; `zh-CN`, `zh-SG`, `zh` → Simplified; `en` → English; anything else → English).
+- Manual: the language menu in the header (remembered by the browser), or add `#lang-tw`, `#lang-cn` or `#lang-en` to the URL.
+- Priority: `#lang-…` in the URL → your last manual choice → browser language → English.
+- Translations are applied before three.js loads, so English users never see the Chinese UI first.
 
 ### Project layout
 
 ```
 lathe-simulator/
-├── index.html              ← the complete app (open or deploy this)
-├── src/
-│   ├── lathe.src.html      ← source (UI text written in Traditional Chinese)
-│   └── i18n/
-│       ├── en.json         ← English translations (keyed by the Chinese text)
-│       └── zh-CN-terms.json← Simplified Chinese machining terms
-├── tools/build.py          ← builds index.html with the three dictionaries
-├── docs/                   ← screenshots
-├── CHANGELOG.md          ← version history
+├── index.html                ← build output: the single-file app (open or deploy it; do not edit)
+├── src/                      ← sources
+│   ├── index.html            ← page markup; used in development, loads the CSS and ES modules below
+│   ├── styles/               ← style sheets, in cascade order
+│   │   ├── base.css          ← color/font variables and resets
+│   │   ├── layout.css · components.css · stage.css · dialogs.css · tasks.css
+│   │   ├── touch.css · controls.css · learn.css · cockpit.css
+│   │   └── responsive.css    ← tablet and phone (portrait/landscape) layouts
+│   ├── js/
+│   │   ├── main.js           ← entry point: loads every module in order and starts the app
+│   │   ├── core/             ← DOM and math helpers
+│   │   ├── i18n/             ← language detection and translation (messages.generated.js is built)
+│   │   ├── data/             ← materials, operations, speeds, feeds, pitches
+│   │   ├── sim/              ← simulation core: machine state, workpiece, cutting, compound rest,
+│   │   │                       thread dial, backlash, automatic passes, chips
+│   │   ├── render/three/     ← 3D lathe (three.js), workpiece mesh, cameras, power-saving rendering
+│   │   ├── render/detail/    ← "Detail A" 2D drawing
+│   │   ├── input/            ← mouse/touch manipulation of the 3D parts
+│   │   ├── ui/               ← cockpit, panel, DRO, messages and next-step bar, labels, phone layout
+│   │   ├── audio/            ← Web Audio sound
+│   │   ├── features/         ← DEMOs, machining tasks and grading, practice, quiz
+│   │   └── app/loop.js       ← main loop
+│   └── locales/
+│       ├── en.json           ← English translations (keyed by the Chinese text)
+│       └── zh-CN-terms.json  ← Simplified Chinese machining terms
+├── tools/
+│   ├── build.py              ← build: generates the dictionaries and bundles src/ into index.html
+│   └── serve.py              ← local development server
+├── tests/smoke_test.py       ← browser smoke test (Playwright)
+├── docs/                     ← screenshots
+├── CHANGELOG.md              ← version history
 ├── LICENSE
 └── README.md
 ```
 
+### Development
+
+1. Install the tools: `pip install opencc-python-reimplemented playwright` (the test also needs `python -m playwright install chromium`, or an installed Chrome).
+2. Run `python tools/build.py`: it generates `src/js/i18n/messages.generated.js`, rebuilds `index.html` and lists strings that still need English.
+3. Run `python tools/serve.py` and open `http://localhost:8000/src/` for the development page (modules load directly; edit and reload) or `http://localhost:8000/` for the built app.
+   Use this server rather than `python -m http.server`, which refuses some of the ~40 parallel module requests on Windows.
+4. When you are done, run `python tools/build.py` again and `python tests/smoke_test.py`, which checks five browser languages (English, French → English, Traditional, Hong Kong → Traditional, Simplified) for load errors and runs a task grading and a DEMO.
+
+Module conventions (the bundler relies on them):
+- Each `import` is on one line; `three` and `three/addons/…` are mapped to the CDN by the import map in `src/index.html`.
+- Export only with `export const|let|function|class`; top-level names must be unique across modules (they share one scope in the bundle).
+- Add new modules to the list in `src/js/main.js` and new style sheets as `<link>`s in `src/index.html`.
+- An imported variable cannot be reassigned in another module; give the owning module a function instead (such as `setTask()` or `clearFlash()`).
+
 ### Editing text and translations
 
-1. Edit `src/lathe.src.html` (UI text is written in Traditional Chinese).
-2. `pip install opencc-python-reimplemented`
-3. Run `python tools/build.py` — it rebuilds `index.html` and lists strings that still need English.
-4. Add them to `src/i18n/en.json` (keep any `${...}` placeholders exactly as in the source) and run it again.
-   Simplified Chinese is converted automatically by OpenCC, then `zh-CN-terms.json` applies mainland terminology.
+1. UI text is written in Traditional Chinese in `src/index.html` and `src/js/`.
+2. Run `python tools/build.py`, add the strings it lists to `src/locales/en.json` (keep any `${...}` placeholders exactly as in the source) and run it again.
+3. Simplified Chinese is converted automatically by OpenCC, then `zh-CN-terms.json` applies mainland terminology.
+4. The version number is in the "About" dialog in `src/index.html`; update it for each release.
 
 ### Tech
 
-Plain HTML/CSS/JavaScript. 3D with [three.js](https://threejs.org/) (WebGL); sound synthesized live with the Web Audio API. No other dependencies.
+Plain HTML/CSS/JavaScript (ES modules). 3D with [three.js](https://threejs.org/) (WebGL); sound synthesized live with the Web Audio API. No other runtime dependencies; the build needs only Python and OpenCC, no Node.js.
 
 ### License and author
 

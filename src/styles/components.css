@@ -1,0 +1,21 @@
+/* components.css — Cards, toolbar toggles, segmented buttons, emergency stop. */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;color:var(--ink)}
+.card h2{font-size:15px;margin:0 0 8px;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card h2 .sub{font-weight:400;font-size:12px;color:var(--muted)}
+.card h3{font-size:13px;margin:12px 0 6px;color:var(--muted);font-weight:700}
+.toolbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.tb{border:1px solid var(--line);background:#f4f6f8;color:var(--ink);border-radius:7px;padding:6px 10px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.tb:hover{border-color:#8fa2ad}
+.tb .led{width:9px;height:9px;border-radius:50%;background:#aeb8be}
+.tb.on{background:var(--green2);border-color:#94c2ad}
+.tb.on .led{background:#22b35e;box-shadow:0 0 6px #22b35e}
+.tb.warn{background:var(--amber2);border-color:#e9c56f}
+.tb.warn .led{background:#e09b0b;box-shadow:0 0 6px #e09b0b}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{border:0;background:#f4f6f8;color:var(--ink);padding:6px 10px;cursor:pointer;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--green);color:#fff;font-weight:700}
+.seg button.rev.on{background:var(--amber);color:#fff}
+.estop{background:var(--red);color:#fff;border:2px solid #f1c232;border-radius:20px;padding:6px 14px;font-weight:900;cursor:pointer;letter-spacing:1px}
+.estop.on{animation:blink 1s infinite}
+@keyframes blink{50%{background:#7a1512}}

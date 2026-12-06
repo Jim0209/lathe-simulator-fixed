@@ -1,0 +1,47 @@
+/**
+ * Workpiece profile (radius per slice), new stock, pre-drilling, tool homing.
+ * Conventional Lathe Simulator · Copyright (c) 2026 Sam Lin · MIT License (see LICENSE)
+ */
+import {clamp} from '../core/math.js';
+import {MAT,OPS} from '../data/catalog.js';
+import {S} from './state.js';
+import {abortProg} from './programs.js';
+import {R3,rebuildJaws} from '../render/three/machine.js';
+import {log} from '../ui/notify.js';
+import {syncManualUI} from '../ui/controls.js';
+import {TASK} from '../features/tasks.js';
+export let ST=null;
+
+/* ---------- 工件 ---------- */
+export function newStock(silent){
+  const dz=0.25,L=S.L,R=S.D/2,n=Math.round(L/dz)+1;
+  ST={dz,n,L0:L,R0:R,r:new Float32Array(n).fill(R),ri:new Float32Array(n),th:new Float32Array(n),
+      kn:new Uint8Array(n),cut:new Uint8Array(n),cutIn:new Uint8Array(n),pitch:S.pitch,
+      th2:new Float32Array(n),ph2:0,thPsi:null,thBad:false,ra:new Float32Array(n)};   // ra：最後一刀留下的理論粗糙度（µm），0 = 未車削的黑皮
+  if(TASK) TASK.piece=null;
+  if(S.op==='bore') predrill(true);
+  abortProg();S.autoFeed=0;S.halfNut=S.hnWait=false;S.cutTime=0;S.passes=0;S.falling=null;S.chips=[];
+  homeTool();syncManualUI();ST.dirty=true;S.dro.x0=0;S.dro.z0=ST.L0;S.dro.inc=false;
+  if(typeof R3!=='undefined'&&R3){rebuildJaws();R3.chips=[];R3.pieces.forEach(p=>R3.pieceGroup.remove(p.mesh));R3.pieces=[];R3.toolKey='';}
+  if(!silent) log(`重新裝夾：${MAT[S.mat].name}，Ø${S.D} × 伸出 ${S.L} mm`,'info');
+}
+export function predrill(silent){
+  const hr=Math.max(4,Math.round(ST.R0*0.4));let did=false;
+  for(let i=0;i<ST.n;i++) if(ST.r[i]>hr+2 && ST.ri[i]<=0){ST.ri[i]=hr;did=true;}
+  if(did) ST.dirty=true;
+  if(did&&!silent) log(`已先以鑽頭預鑽 Ø${hr*2} mm 貫穿孔（尾座鑽孔）`,'info');
+  return did;
+}
+export function endZ(){for(let i=ST.n-1;i>=0;i--) if(ST.r[i]>0) return i*ST.dz;return 0;}
+export function maxR(){let m=0;for(let i=0;i<ST.n;i++) if(ST.r[i]>m)m=ST.r[i];return m;}
+export function maxRin(z0,z1){let m=0;const a=Math.max(0,Math.floor(z0/ST.dz)),b=Math.min(ST.n-1,Math.ceil(z1/ST.dz));for(let i=a;i<=b;i++) if(ST.r[i]>m)m=ST.r[i];return m;}
+export function maxRiIn(z0,z1){let m=0;const a=Math.max(0,Math.floor(z0/ST.dz)),b=Math.min(ST.n-1,Math.ceil(z1/ST.dz));for(let i=a;i<=b;i++) if(ST.r[i]>0&&ST.ri[i]>m)m=ST.ri[i];return m;}
+export function minRiIn(z0,z1){let m=1e9;const a=Math.max(0,Math.floor(z0/ST.dz)),b=Math.min(ST.n-1,Math.ceil(z1/ST.dz));for(let i=a;i<=b;i++) if(ST.r[i]>0)m=Math.min(m,ST.ri[i]);return m===1e9?0:m;}
+export function minRin(z0,z1){let m=1e9;const a=Math.max(0,Math.floor(z0/ST.dz)),b=Math.min(ST.n-1,Math.ceil(z1/ST.dz));for(let i=a;i<=b;i++) if(ST.r[i]>0)m=Math.min(m,ST.r[i]);return m===1e9?0:m;}
+export const toolType=()=>OPS[S.op].tool;
+export function barLen(){return clamp(0.65*ST.L0+25,45,190);}
+export function homeTool(){
+  const e=endZ(),R=maxR()||S.D/2;S.cu=0;S.gap.c=0;
+  if(toolType()==='bore'){S.tz=e+12;S.tx=Math.max(0.6,(minRiIn(0,e)||4)-1.5);}
+  else{S.tz=e+12;S.tx=Math.max(R+10,S.tail?30:0);}
+}

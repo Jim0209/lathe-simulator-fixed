@@ -1,0 +1,21 @@
+/* stage.css — 3D stage, overlay buttons, camera selector, virtual handwheels. */
+.stage{position:relative;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:#d5dbe0;height:min(62vh,640px);min-height:340px}
+.stage.full{position:fixed;inset:0;z-index:40;height:100%!important;min-height:0;border-radius:0;border:0}
+body.noscroll{overflow:hidden}
+.stagebtns{position:absolute;right:10px;top:10px;display:flex;gap:5px;z-index:7}
+.stagebtns button{background:rgba(29,42,48,.88);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:7px;padding:6px 10px;font-size:12.5px;cursor:pointer;white-space:nowrap}
+.stagebtns button.stop{background:#c62f2a}
+.stage .banner{right:250px}
+@media (max-width:700px){.stage .banner{right:10px;top:52px}}
+.mobonly{display:none}
+@media (max-width:1100px){.mobonly{display:inline-block}}
+#selDemoM{padding:9px 10px;border:2px solid var(--blue);border-radius:8px;font-weight:700;color:var(--blue);background:#fff}
+@media (max-width:700px){.stage{height:min(58vh,520px)}.vwd{width:96px;height:96px}.vwheels{bottom:52px}.camsel{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;left:10px;right:10px;transform:none;max-width:none;-webkit-overflow-scrolling:touch}.camsel button{padding:6px 9px;font-size:12px;flex:none}}
+.stage canvas{display:block;width:100%;height:100%}
+.camsel{position:absolute;left:50%;transform:translateX(-50%);bottom:10px;display:flex;gap:4px;flex-wrap:wrap;justify-content:center;z-index:5;max-width:calc(100% - 20px)}
+.vwheels{position:absolute;left:10px;right:10px;bottom:52px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none;z-index:5}
+.vw{pointer-events:auto;text-align:center;background:rgba(255,255,255,.82);border-radius:14px;padding:6px 8px 4px;border:1px solid #b2bec6;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.vwd{width:118px;height:118px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.vwd svg{width:100%;height:100%;display:block}
+.vwl{font-size:12px;font-weight:700;color:var(--ink);line-height:1.3}
+.vwl b{display:block;font-family:var(--mono);font-size:14px;color:#14532d}

@@ -1,0 +1,70 @@
+/* controls.css — Banners, popup menus, part labels, readouts, manual controls, DRO, panel forms. */
+.camsel button{background:rgba(255,255,255,.92);color:var(--ink);border:1px solid #b9c4cb;border-radius:6px;padding:4px 9px;font-size:12px;cursor:pointer}
+.camsel button.on{background:#1d2a30;color:#fff;border-color:#1d2a30}
+.banner{position:absolute;left:10px;right:10px;top:10px;padding:8px 12px;border-radius:7px;font-weight:500;font-size:13.5px;display:none;box-shadow:0 2px 8px rgba(0,0,0,.15);pointer-events:none;z-index:6}
+.banner.info{display:block;background:var(--blue2);color:#143f6a;border:1px solid #b2cfeb}
+.banner.ok{display:block;background:var(--green2);color:#1a4a3a;border:1px solid #a3cbb8}
+.banner.warn{display:block;background:var(--amber2);color:#6b4700;border:1px solid #edcb7f}
+.banner.danger{display:block;background:var(--red2);color:#861b17;border:1px solid #efb0ad}
+.tip{position:absolute;pointer-events:none;background:#1d2a30;color:#fff;font-size:12.5px;padding:6px 9px;border-radius:6px;display:none;z-index:7;max-width:260px;line-height:1.45;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+.tip b{color:#ffd66b}
+.pop{position:absolute;background:#fff;color:var(--ink);border:1px solid #9fb0ba;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.25);padding:6px;z-index:8;display:none;min-width:150px}
+.pop .pt{font-size:12px;color:var(--muted);padding:2px 6px 6px;border-bottom:1px solid var(--line);margin-bottom:4px;font-weight:700}
+.pop button{display:block;width:100%;text-align:left;border:0;background:#fff;color:var(--ink);padding:6px 8px;border-radius:5px;cursor:pointer;font-size:13px}
+.pop button:hover{background:#eef3f6}
+.pop button.on{background:var(--green);color:#fff;font-weight:700}
+.lbl{position:absolute;transform:translate(-50%,-50%);pointer-events:none;z-index:4;white-space:nowrap}
+.lbl span{display:inline-block;background:rgba(255,255,255,.95);color:#1b262c;border:1px solid #47575f;border-radius:4px;padding:1px 6px;font-size:12px;font-weight:700;transform:translate(10px,-14px)}
+.lbl i{position:absolute;left:-3px;top:-3px;width:7px;height:7px;border-radius:50%;background:#c62f2a;box-shadow:0 0 0 2px #fff}
+.lbl.num{pointer-events:auto;cursor:pointer}
+.lbl.num b{display:inline-flex;width:24px;height:24px;border-radius:50%;background:#1d2a30;color:#fff;font:700 11px var(--mono);align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.lbl.num.on b{background:#c62f2a;width:28px;height:28px}
+.howto{font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.7}
+.howto b{color:var(--ink)}
+.ctrlrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.big{background:var(--green);color:#fff;border:0;border-radius:8px;padding:9px 16px;font-weight:700;font-size:14px;cursor:pointer}
+.big.pause{background:var(--amber)}
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:8px 12px;cursor:pointer}
+.btn:hover{border-color:#8fa2ad}
+.btn.on{background:var(--green2);border-color:#94c2ad}
+kbd{font-family:var(--mono);font-size:11px;background:#eef1f3;border:1px solid #c9d2d8;border-bottom-width:2px;border-radius:4px;padding:0 4px;color:#33424a}
+.big kbd{background:rgba(255,255,255,.2);color:#fff;border-color:rgba(255,255,255,.4)}
+.lower{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;margin-top:14px}
+@media (max-width:760px){.lower{grid-template-columns:1fr}}
+.readouts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media (max-width:600px){.readouts{grid-template-columns:repeat(2,1fr)}}
+.ro{border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:#f9fafb}
+.ro .k{font-size:12px;color:var(--muted)}
+.ro .v{font-family:var(--mono);font-size:19px;font-weight:600;color:#14232b}
+.ro .u{font-size:11px;color:var(--muted);margin-left:3px;font-family:var(--mono)}
+.ro.hot{border-color:#efb3b0;background:#fff5f4}.ro.hot .v{color:var(--red)}
+.manual{margin-top:14px}
+.mrow{display:grid;grid-template-columns:150px 1fr 150px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line)}
+.mrow:last-child{border-bottom:0}
+@media (max-width:700px){.mrow{grid-template-columns:1fr}}
+.mrow .lab{font-weight:700;font-size:13px}.mrow .lab small{display:block;font-weight:400;color:var(--muted);font-size:11.5px}
+.jog{display:flex;gap:4px;flex-wrap:wrap}
+.jog button{border:1px solid var(--line);background:#f4f6f8;color:var(--ink);border-radius:6px;padding:5px 8px;cursor:pointer;font-family:var(--mono);font-size:12px}
+.jog button:hover{background:#e7edf1}
+.dro{font-family:var(--mono);font-size:17px;font-weight:600;background:#13212a;color:#7dfca0;border-radius:6px;padding:4px 8px;text-align:right;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.dro span.n{font-size:10.5px;color:#9ab3be;font-family:'Noto Sans TC',sans-serif}
+.drawer label.f{display:block;font-size:12.5px;color:var(--muted);margin:10px 0 3px}
+.drawer label.f b{color:var(--ink);font-family:var(--mono);float:right}
+.drawer select,.drawer input[type=range]{width:100%}
+.drawer select{padding:6px;border:1px solid var(--line);border-radius:6px}
+.opgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.opgrid button{border:1px solid var(--line);background:#f6f8f9;color:var(--ink);border-radius:7px;padding:7px 6px;cursor:pointer;text-align:left;line-height:1.25}
+.opgrid button small{display:block;color:var(--muted);font-size:11px}
+.opgrid button.on{background:var(--green);border-color:var(--green);color:#fff}
+.opgrid button.on small{color:#d4ebe0}
+.hint{font-size:12px;color:var(--muted);background:#f2f5f7;border-radius:6px;padding:6px 8px;margin-top:6px}
+.check{list-style:none;padding:0;margin:0}
+.check li{display:flex;gap:8px;align-items:flex-start;padding:4px 0;font-size:13px;color:var(--ink)}
+.check li .bx{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid #aab6bd;display:inline-flex;align-items:center;justify-content:center;font-size:11px;color:#fff;margin-top:1px}
+.check li.ok .bx{background:#2f9e63;border-color:#2f9e63}
+.check li.ok{color:var(--muted)}
+.warnlist{margin:0;padding-left:18px;font-size:12.5px}
+.warnlist li{margin:3px 0}
+.warnlist li.w{color:#7a5000}.warnlist li.d{color:var(--red)}.warnlist li.g{color:#2a6650}
+.log{font-size:12px;max-height:140px;overflow:auto;margin:0;padding-left:20px;color:var(--muted)}
+.row2{display:flex;gap:8px}.row2>*{flex:1;min-width:0}

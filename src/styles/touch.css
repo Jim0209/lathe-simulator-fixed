@@ -1,0 +1,12 @@
+/* touch.css — Larger hit targets on touch screens. */
+@media (pointer:coarse){
+  .tb,.seg button,.btn,.jog button{padding:10px 14px;font-size:14px}
+  .big{padding:12px 18px;font-size:15px}
+  .pop button{padding:12px 12px;font-size:16px}
+  .pop{min-width:200px}
+  .camsel button{padding:8px 12px;font-size:13px}
+  kbd{display:none}
+  .opgrid button,.demogrid button{padding:11px 9px}
+  .drawer select{padding:10px;font-size:15px}
+  input[type=range]{height:30px}
+}

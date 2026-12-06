@@ -1,0 +1,124 @@
+/* responsive.css — Width/height breakpoints for tablets and phones (portrait and landscape). */
+/* 操作畫面自動精簡（fitCockpit 依實際寬度加上）：hc1 藏副標題、hc2 再藏標題並把「關於」縮成圖示；stack 操作台改為手輪一排、按鈕一排 */
+header.hc1 h1 small{display:none}
+header.hc2{flex-wrap:nowrap;gap:6px}
+header.hc2 h1{display:none}
+header.hc2 .tabs{margin-left:0;flex:1 1 auto;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+header.hc2 .tabs button{flex:none}
+header.hc2 .about-b{font-size:0;padding:3px 7px}header.hc2 .about-b::first-letter{font-size:14px}
+header.hc3{padding-left:6px;padding-right:6px;gap:4px}
+body.cockpit-on header.hc3 .tabs button{padding:4px 5px;font-size:11px}
+body.cockpit-on header.hc3 .hdr-r select{max-width:58px}
+.dock.stack{flex-wrap:wrap;justify-content:space-around}
+.dock.stack .dmid{order:9;flex:1 0 100%}
+.dock.stack .seg button,.dock.stack .estop,.dock.stack .big{white-space:nowrap}
+/* 平板、小筆電、矮的橫向手機：面板改為浮在右側 */
+@media (max-width:1180px) and (min-width:761px),(max-width:760px) and (max-height:560px) and (orientation:landscape){
+  .cockpit,.cockpit.dclosed{grid-template-columns:minmax(0,1fr)}
+  .drawer{position:absolute;right:0;top:0;bottom:0;width:min(340px,62vw);z-index:20;box-shadow:-6px 0 24px rgba(0,0,0,.2)}
+}
+/* 手機直立（窄且不矮，或窄且直立；矮的橫向手機走上面的浮動面板與下方的矮螢幕規則） */
+@media (max-width:760px) and (min-height:561px),(max-width:760px) and (orientation:portrait){
+  header{padding:6px 10px;gap:8px}
+  body.cockpit-on .tabs button{padding:4px 6px;font-size:11.5px}
+  body.cockpit-on .hdr-r select{max-width:74px}
+  header h1{font-size:15px}header h1 small{display:none}
+  .tabs{margin-left:auto}.tabs button{padding:4px 8px;font-size:12px}
+  body.cockpit-on main{padding:6px}
+  .cockpit,.cockpit.dclosed{grid-template-columns:1fr;height:calc(100dvh - var(--hdr,48px) - 12px - 46px)}
+  .cockpit.dclosed .drawer{display:flex}
+  .drawer{position:fixed;left:0;right:0;bottom:0;z-index:30;border-radius:14px 14px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.18);border-bottom:0}
+  .drawer .dbody{display:none;height:52dvh;flex:none}
+  .drawer.open .dbody{display:block}
+  .dtabs{position:relative;padding:10px 6px 6px;justify-content:space-around}
+  .dtabs button{padding:7px 9px}
+  .handle{display:block;position:absolute;left:50%;top:4px;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:#b8c3c9}
+  .dtabs .dclose{display:none}
+  #bDrawer,#bPip{display:none}
+  .nextbar{font-size:12.5px;padding:4px 6px 4px 10px;min-height:32px}
+  .dock{padding:4px 6px;gap:6px}
+  .dock .vwd{width:70px;height:70px}.dock .vw.vsm .vwd{width:48px;height:48px}.tdmini{width:32px;height:34px}
+  .dock .vwl{font-size:10.5px}.dock .vwl b{font-size:12px}
+  .big-seg button{padding:8px 9px;font-size:13px}
+  .dock .estop{padding:8px 10px;font-size:13px;letter-spacing:0}
+  .dock .seg button{padding:7px 7px;font-size:12px}
+  .dock .big{padding:8px 10px;font-size:13px}
+  .hud{top:auto;bottom:10px;font-size:12.5px;padding:4px 8px;min-width:0}
+  .hud .hs{display:none}
+  .stage .camsel{top:48px;bottom:auto;left:10px;right:10px;max-width:none}
+  .stage .banner{left:10px;right:10px;top:86px}
+  .pip{display:none!important}
+}
+/* 矮螢幕（手機橫向） */
+@media (max-height:560px) and (orientation:landscape){
+  header{padding:4px 12px}header h1 small{display:none}header h1{font-size:15px}
+  .tabs button{padding:3px 8px;font-size:12px}
+  body.cockpit-on main{padding:4px}
+  .nextbar{min-height:28px;padding:2px 6px 2px 10px;font-size:12px}
+  .nb-go{padding:2px 8px}
+  .dock{padding:3px 8px}
+  .dock .vwd{width:62px;height:62px}.dock .vw.vsm .vwd{width:44px;height:44px}
+  .dock .vwl{font-size:10px}.dock .vwl b{font-size:11px}
+  .dmid{gap:3px}
+  .big-seg button,.dock .estop,.dock .seg button,.dock .big{padding:5px 9px;font-size:12px}
+  .pip{width:180px}
+  .hud{font-size:13px;min-width:0}.hud .hs{display:none}
+  .stage .banner{top:48px}
+}
+/* 矮的直立手機（扣掉網址列後 ≤700px）：操作台再縮小，把空間留給 3D 畫面 */
+@media (max-width:760px) and (min-height:561px) and (max-height:700px),(max-width:760px) and (orientation:portrait) and (max-height:700px){
+  .dock .vwd{width:56px;height:56px}.dock .vw.vsm .vwd{width:40px;height:40px}
+  .dock .vw{padding:2px 5px 1px}.dock .vwl{font-size:10px;line-height:1.2}.dock .vwl b{font-size:11px}
+  .dmid{gap:4px}.drow{gap:4px}
+  .big-seg button,.dock .estop,.dock .seg button,.dock .big{padding:5px 8px;font-size:12px}
+}
+/* 很矮的直立手機（例如 360×640 扣掉網址列與底部工具列後約 520～600px）：再壓一級 */
+@media (max-width:760px) and (orientation:portrait) and (max-height:600px){
+  header{padding:3px 8px}
+  body.cockpit-on main{padding:4px}
+  .cockpit,.cockpit.dclosed{height:calc(100dvh - var(--hdr,40px) - 8px - 42px)}
+  .cmain{gap:4px}
+  .nextbar{min-height:26px;padding:1px 4px 1px 8px;font-size:11.5px}.nb-go{padding:1px 8px}
+  .dtabs{padding:8px 6px 4px}.dtabs button{padding:5px 9px}
+  .dock{padding:2px 4px;gap:4px}
+  .dock .vw{padding:1px 4px 0;border-radius:10px}
+  .dock .vwd{width:46px;height:46px}.dock .vw.vsm .vwd{width:34px;height:34px}.tdmini{width:26px;height:28px}
+  .dock .vwl{font-size:9.5px;line-height:1.15}.dock .vwl b{font-size:10.5px}
+  .dmid{gap:3px}.drow{gap:3px}
+  .big-seg button,.dock .estop,.dock .seg button,.dock .big{padding:4px 7px;font-size:11.5px}
+}
+/* 很矮的橫向手機（扣掉瀏覽器網址列後約 300～420px）：每一區都壓到最緊，確保操作台完整可見、不必捲動 */
+@media (max-height:420px){
+  header{padding:3px 10px;gap:10px}
+  .tabs button{padding:2px 8px;font-size:12px}
+  .hdr-r select{padding:2px 4px;font-size:12px}.about-b{padding:2px 7px}
+  body.cockpit-on main{padding:3px 4px}
+  .cockpit,.cockpit.dclosed{height:calc(100dvh - var(--hdr,32px) - 6px)}
+  .cmain{gap:4px}
+  .nextbar{min-height:24px;padding:1px 4px 1px 8px}.nextbar #nbText{-webkit-line-clamp:1}
+  .nb-go{padding:1px 8px}
+  .cockpit .stage{min-height:96px}
+  .dock{padding:2px 8px;gap:8px}
+  .dock .vw{padding:2px 5px 1px;border-radius:10px}
+  .dock .vwd{width:50px;height:50px}.dock .vw.vsm .vwd{width:38px;height:38px}
+  .dock .vwl{font-size:9.5px;line-height:1.2}.dock .vwl b{font-size:10.5px}
+  .tdmini{width:28px;height:30px}
+  .dmid{gap:3px}.drow{gap:4px}
+  .big-seg button,.dock .estop,.dock .seg button,.dock .big{padding:3px 8px;font-size:12px}
+  .hud{font-size:12px;padding:3px 6px}
+  .stagebtns{top:6px;right:6px}.stagebtns button{padding:4px 8px;font-size:12px}
+}
+.camonly{display:none}
+@media (max-width:760px),(max-height:560px){
+  .stage .camsel{display:none!important}
+  .stagebtns .camonly{display:inline-block}
+  .stage .banner{top:48px}
+}
+.stage .banner{display:none!important}
+.hdr-r{display:flex;gap:6px;align-items:center}
+.hdr-r select{background:#2a3a42;color:#e6eef2;border:1px solid #42545d;border-radius:6px;padding:5px 6px;font-size:12.5px}
+.about-b{background:transparent;color:#c9d6dc;border:1px solid #42545d;border-radius:6px;padding:5px 9px;cursor:pointer;font-size:12.5px}
+.author-line{font-size:12px;color:var(--muted);margin-top:14px;padding-top:8px;border-top:1px dashed var(--line)}
+.author-line a,.foot a{color:var(--blue)}
+.mbox .t th{width:84px;color:var(--muted);font-weight:700}
+@media (max-width:760px){.about-b{padding:4px 7px}.hdr-r select{padding:3px 4px;font-size:12px;max-width:86px}}

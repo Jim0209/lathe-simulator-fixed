@@ -1,0 +1,20 @@
+/* dialogs.css — Modal dialogs, stock presets and the DEMO grid. */
+.hide{display:none!important}
+.modal{position:fixed;inset:0;background:rgba(15,25,30,.5);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal.on{display:flex}
+.mbox{background:#fff;color:var(--ink);border-radius:12px;padding:18px 20px;width:min(460px,100%);box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.mbox h2{margin:0 0 6px;font-size:18px}
+.mbox label{display:block;margin:12px 0 4px;font-size:13px;color:var(--muted);font-weight:700}
+.mbox select,.mbox input[type=number]{width:100%;padding:9px;border:1px solid var(--line);border-radius:7px;font-size:15px;font-family:var(--mono)}
+.mbox select{font-family:inherit}
+.mbox input[type=range]{width:100%}
+.mact{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.presets button{border:1px solid var(--line);background:#f4f6f8;color:var(--ink);border-radius:14px;padding:4px 10px;cursor:pointer;font-family:var(--mono);font-size:12.5px}
+.stockbox{display:flex;align-items:center;gap:8px;justify-content:space-between;background:#f2f5f7;border-radius:8px;padding:8px 10px;margin-bottom:8px;font-size:13px}
+.stockbox b{font-family:var(--mono)}
+.demogrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.demogrid button{text-align:left;border:1px solid var(--line);background:#f6f8f9;color:var(--ink);border-radius:8px;padding:8px;cursor:pointer;line-height:1.3;font-weight:700}
+.demogrid button small{display:block;color:var(--muted);font-size:11px;font-weight:400}
+.demogrid button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.demogrid button.on small{color:#d6e6f6}

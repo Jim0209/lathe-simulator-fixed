@@ -1,0 +1,124 @@
+/**
+ * Automatic cutting programs (one pass per operation).
+ * Conventional Lathe Simulator · Copyright (c) 2026 Sam Lin · MIT License (see LICENSE)
+ */
+import {T} from '../i18n/i18n.js';
+import {PI} from '../core/math.js';
+import {OPS} from '../data/catalog.js';
+import {S} from './state.js';
+import {ST,endZ,maxR,maxRiIn,maxRin,minRiIn,minRin,predrill,toolType} from './workpiece.js';
+import {compDir} from './compound.js';
+import {autoNut,frac} from './thread-dial.js';
+import {moveTool} from './motion.js';
+import {log,msg} from '../ui/notify.js';
+import {syncManualUI,updStart} from '../ui/controls.js';
+import {demoNext,demoUI} from '../features/demo.js';
+/* ---------- 自動切削程序 ---------- */
+export function abortProg(){S.prog=null;S.running=false;S.halfNut=S.hnWait=false;updStart();if(S.demo){S.demo=null;demoUI();}}
+export function stopFeeds(){S.autoFeed=0;abortProg();syncManualUI();}
+function buildProgram(){
+  const T=toolType(),e=endZ();
+  if(e<3) return '工件已用盡，請重新裝夾新料。';
+  const Rall=maxR(),segs=[];
+  const fv=()=>S.f*S.N/60, fast=()=>Math.max(3,S.f*S.N/60*4), rap=()=>30;
+  const F=(x,z,v=fv,feed=true,comp=false)=>segs.push({x,z,v,feed,comp});
+  const RP=(x,z,comp=false)=>segs.push({x,z,v:rap,feed:false,comp});
+  const A=fn=>segs.push({act:fn});
+  if((S.op==='face'||S.op==='part'||S.op==='bore')&&S.tail) return `${OPS[S.op].name}前請先退開尾座（關閉「尾座頂心」）。`;
+  if(T!=='bore'){
+    if(S.tz<e+1 && S.tx<Rall+3) RP(Math.max(S.tx,Rall+3),S.tz);
+  }else if(S.tz<e+1){ RP(Math.min(S.tx,minRiIn(S.tz,e)-0.6),S.tz); RP(Math.min(S.tx,minRiIn(S.tz,e)-0.6),e+5); }
+  let info={};
+  switch(S.op){
+    case 'profile':
+    case 'turn':{
+      const len=Math.min(0.6*ST.L0,e-4); if(len<2) return '剩餘長度不足，無法再車外徑。';
+      const zS=e+1,zE=e-len,cr=maxRin(zE,e),tx=cr-S.a;
+      if(tx<Math.max(1.5,minRiIn(zE,e)+1.5)) return '直徑已太小（或壁厚不足），請減少切削深度或重新裝夾。';
+      RP(cr+3,zS);F(tx,zS,fast,false);F(tx,zE);RP(cr+3,zE);RP(cr+3,zS);
+      info={D:2*cr,a:S.a,len};break;}
+    case 'face':{
+      const a=Math.min(S.a,5),zf=e-a,cr=maxRin(zf-1,e);
+      if(zf<6) return '工件太短，無法再車端面。';
+      RP(cr+3,e+3);RP(cr+3,zf);F(minRiIn(zf,e)>0?minRiIn(zf,e)-0.5:-0.2,zf);RP(S.tx<0?0:0,e+3);
+      segs[segs.length-1].x=Math.max(0,minRiIn(zf,e)-0.5);RP(cr+3,e+3);
+      info={D:2*cr,a,len:cr};break;}
+    case 'bore':{
+      if(minRiIn(0,e)<=0){predrill(false);}
+      const len=Math.min(0.6*ST.L0,e-4),zE=e-len,cri=maxRiIn(zE,e),tx=cri+S.a;
+      if(tx>minRin(zE,e)-2) return '孔壁太薄（壁厚小於 2 mm），請減少切削深度或重新裝夾。';
+      RP(Math.max(0.6,cri-1),e+4);F(tx,e+4,fast,false);F(tx,zE);RP(tx-0.8,zE);RP(tx-0.8,e+5);RP(Math.max(0.6,tx-1.5),e+12);
+      info={D:2*(cri+S.a),a:S.a,len};break;}
+    case 'thread':{
+      const len=Math.min(0.5*ST.L0,e-6); if(len<4) return '剩餘長度不足以車螺紋。';
+      const zS=e+4,zE=e-len,R=maxRin(zE,e),h=0.6134*S.pitch,n=Math.max(5,Math.ceil(h/0.12));
+      if(R-h<minRiIn(zE,e)+1.5) return '壁厚不足，無法車此螺距的螺紋。';
+      for(let k=1;k<=n;k++){const d=h*Math.sqrt(k/n);
+        RP(R+2,zS);F(R-d,zS,fast,false);A(autoNut);F(R-d,zE,()=>S.pitch*S.N/60);A(()=>{S.halfNut=S.hnWait=false;});RP(R+2,zE);RP(R+2,zS);}
+      info={D:2*R,a:h,len,n};break;}
+    case 'taper':{
+      const Lt=Math.min(0.5*ST.L0,e-4); if(Lt<3) return '剩餘長度不足。';
+      const ta=Math.tan(S.taper*PI/180),zB=e-Lt;let c=1e9;
+      for(let i=Math.floor(zB/ST.dz);i<=Math.round(e/ST.dz);i++){ if(ST.r[i]<=0)continue; c=Math.min(c,ST.r[i]-(e-i*ST.dz)*ta);}
+      const cn=c-S.a, R=maxRin(zB,e);
+      if(cn<Math.max(1.5,minRiIn(zB,e)+1.5)) return '小端直徑已太小，錐度車削完成或請重新裝夾。';
+      // 橫向進到起點 → 小刀台進給車錐度 → 橫向退 3 mm → 小刀台搖回 → 橫向退出
+      const x0=cn-2*ta,x1=cn+Lt*ta;
+      RP(R+3,e+2);F(x0,e+2,fast,false);F(x1,zB,fv,true,true);RP(x1+3,zB);RP(x0+3,e+2,true);RP(R+3,e+2);
+      info={D:2*R,a:S.a,len:Lt/Math.cos(S.taper*PI/180),d:2*cn,Db:2*(cn+Lt*ta)};break;}
+    case 'knurl':{
+      const Lk=Math.min(0.4*ST.L0,30,e-8); if(Lk<4) return '剩餘長度不足以壓花。';
+      const z0=e-6,zE=z0-Lk,R=maxRin(zE-5,e);
+      RP(R+3,z0);F(R-0.35,z0,fast,false);F(R-0.35,zE);RP(R+3,zE);RP(R+3,e+8);
+      info={D:2*R,a:0.35,len:Lk};break;}
+    case 'part':{
+      const pl=Math.min(0.3*ST.L0,25,e-8),zp=e-pl-1.5; if(zp<4) return '工件太短，無法再切斷。';
+      const R=maxRin(zp-2,zp+2);
+      RP(R+3,e+8);RP(R+3,zp);F(Math.max(-0.3,minRiIn(zp-2,zp+2)-0.3),zp);RP(R+3,zp);RP(R+3,zp+12);
+      info={D:2*R,a:3,len:R};break;}
+  }
+  return {segs,i:0,info};
+}
+export function runProgram(dt){
+  let t=dt;
+  while(t>1e-9&&S.prog&&S.running){
+    const p=S.prog,seg=p.segs[p.i];
+    if(!seg){finishProgram();break;}
+    if(seg.act){seg.act();p.i++;continue;}
+    const dx=seg.x-S.tx,dz=seg.z-S.tz,dist=Math.hypot(dx,dz);
+    if(dist<1e-6){p.i++;continue;}
+    const v=seg.v(),can=v*t,frac=Math.min(1,can/dist),used=Math.min(dist,can)/v;
+    const ox=S.tx,oz=S.tz,ok=moveTool(S.tx+dx*frac,S.tz+dz*frac);
+    if(seg.comp){const cd=compDir();S.cu+=(S.tz-oz)*cd.uz+(S.tx-ox)*cd.ux;}
+    if(!ok) return;
+    if(seg.feed) S.cutTime+=used;
+    t-=used;if(frac>=1)p.i++;
+  }
+}
+function finishProgram(){
+  if(S.demo){S.running=false;S.prog=null;S.halfNut=S.hnWait=false;S.passes++;demoNext();return;}
+  S.running=false;S.prog=null;S.halfNut=S.hnWait=false;S.passes++;updStart();
+  const e=endZ(),R=maxR();
+  const tail={turn:`外徑現為 Ø${(2*maxRin(e-5,e)).toFixed(2)} mm`,face:`全長現為 ${e.toFixed(2)} mm`,bore:`內徑現為 Ø${(2*maxRiIn(e-5,e)).toFixed(2)} mm`,
+    thread:`M${(S.info?S.info.D:2*R).toFixed(0)}×${S.pitch} 螺紋完成`,taper:`錐度小端 Ø${(2*minRin(e-1,e)).toFixed(2)} mm`,knurl:'壓花完成',part:'切斷完成'}[S.op];
+  log(`第 ${S.passes} 刀完成（${OPS[S.op].name}）：${tail}`,'ok');
+  msg(`${OPS[S.op].name}完成：${tail}。可再按「開始切削」車下一刀，或停車後量測。`,'ok');
+}
+function preflight(){
+  if(S.estop) return '緊急停止按鈕已按下，請先解除。';
+  if(!S.power) return '請先開啟電源（總開關）。';
+  if(S.keyIn) return '夾頭扳手還插在夾頭上！開車前務必取下。';
+  if(!S.guard) return '請先關上夾頭護罩（安全連鎖）。';
+  if(S.spindle===0) return '主軸尚未旋轉，請將主軸操作桿扳至「正轉」。';
+  if(S.spindle<0) return '主軸目前為反轉，請改為「正轉」再切削。';
+  return null;
+}
+export function startPause(){
+  if(S.running){S.running=false;updStart();msg('已暫停進給（主軸仍在旋轉）。','info');return;}
+  const err=preflight(); if(err){msg(err,'danger');return;}
+  if(S.prog){S.running=true;updStart();return;}
+  S.autoFeed=0;S.halfNut=S.hnWait=false;syncManualUI();
+  const p=buildProgram(); if(typeof p==='string'){msg(p,'warn');return;}
+  S.prog=p;S.info=p.info;S.running=true;S.cutTime=0;updStart();
+  msg(`開始${OPS[S.op].name}……`,'info');
+}

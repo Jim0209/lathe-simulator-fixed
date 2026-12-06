@@ -1,7 +1,7 @@
 # 更新紀錄 · Changelog
 
 本檔記錄每個版本的重要變更，格式參考 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，版本號採用 [語意化版本](https://semver.org/lang/zh-TW/)。
-程式內的版本號在 `src/lathe.src.html` 的「關於」視窗（`版本` 欄位），發新版時請一併更新。
+程式內的版本號在 `src/index.html` 的「關於」視窗（`版本` 欄位），發新版時請一併更新。
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
@@ -16,6 +16,12 @@ All notable changes to this project are documented here. The format follows [Kee
   Each section of the workpiece now records the theoretical roughness left by the last cut; cutting below 30% of the recommended speed makes it rougher.
 
 ### 改進 Changed
+- **原始碼改為分資料夾的模組化架構**：原本單一的 `src/lathe.src.html` 拆成 `src/index.html`（頁面結構）、`src/styles/`（11 個樣式表）、`src/js/`（36 個 ES 模組，依 core、i18n、data、sim、render、input、ui、audio、features、app 分類）與 `src/locales/`（翻譯）。`tools/build.py` 改為把這些檔案打包成發布用的單檔 `index.html`，網址、離線雙擊開啟與 GitHub Pages 部署方式都不變；開發時可用新的 `tools/serve.py` 直接執行模組版。
+  **Sources are now split into folders and modules**: the single `src/lathe.src.html` became `src/index.html` (markup), `src/styles/` (11 style sheets), `src/js/` (36 ES modules grouped into core, i18n, data, sim, render, input, ui, audio, features and app) and `src/locales/` (translations). `tools/build.py` now bundles them into the single-file `index.html`, so the URL, double-click use and GitHub Pages deployment are unchanged; the new `tools/serve.py` runs the module version for development.
+- 預設語言為英文，依瀏覽器語系自動切換繁體中文（`zh-TW`、`zh-HK`、`zh-MO`、`zh-Hant`）或簡體中文；翻譯改在 three.js 載入前套用，英文使用者不會先看到一閃而過的中文畫面。
+  English is the default language; Traditional or Simplified Chinese is picked from the browser language. Translations are now applied before three.js loads, so English users no longer see the Chinese UI flash first.
+- 新增 `tests/smoke_test.py`：用瀏覽器檢查五種語系的載入、語言選擇、3D 畫面、英文介面是否有漏翻，以及任務評分與 DEMO。
+  Added `tests/smoke_test.py`, a browser test that checks loading, language selection, the 3D view and leftover Chinese in the English UI for five browser languages, and runs a task grading and a DEMO.
 - 面板分頁按鈕稍微縮窄，英文介面的關閉鈕不再貼到右緣。
   Panel tab buttons are slightly narrower so the close button no longer touches the right edge in English.
 

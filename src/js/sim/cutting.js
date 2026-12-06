@@ -1,0 +1,64 @@
+/**
+ * Tool/material interaction: material removal, roughness, crash detection.
+ * Conventional Lathe Simulator · Copyright (c) 2026 Sam Lin · MIT License (see LICENSE)
+ */
+import {T} from '../i18n/i18n.js';
+import {PI} from '../core/math.js';
+import {MAT} from '../data/catalog.js';
+import {S} from './state.js';
+import {ST,toolType} from './workpiece.js';
+import {crossMsg,psiDiff} from './thread-dial.js';
+/* ---------- 刀具與材料交互 ---------- */
+export function applyTool(tx,tz,dry){
+  const st=ST,dz=st.dz,n=st.n,r=st.r,ri=st.ri;let rem=0,crash=null;
+  const rng=(a,b)=>[Math.max(0,Math.ceil(a/dz-1e-6)),Math.min(n-1,Math.floor(b/dz+1e-6))];
+  const T=toolType(),ra=dry?0:raNow(T,tx);
+  if(T==='turn'||T==='part'){
+    const [i0,i1]=T==='turn'?rng(tz+0.01,tz+12):rng(tz-1.5,tz+1.5);
+    const nr=Math.max(tx,0);
+    for(let i=i0;i<=i1;i++){ if(r[i]<=0||r[i]<=nr+1e-4) continue;
+      const thr=nr<=ri[i]+0.05, d=thr?r[i]-ri[i]:r[i]-nr; rem+=d*dz;
+      if(!dry){ if(thr){r[i]=0;ri[i]=0;} else r[i]=nr; st.cut[i]=1; st.ra[i]=ra; st.th[i]=Math.max(0,st.th[i]-d); st.th2[i]=Math.max(0,st.th2[i]-d); st.kn[i]=0; } }
+  }else if(T==='profile'){
+    const [i0,i1]=rng(tz-0.3,tz+6);
+    for(let i=i0;i<=i1;i++){ if(r[i]<=0)continue; const q=i*dz-tz, lim=Math.max(0,tx+(q<0?-q*20:q*1.28));
+      if(r[i]<=lim+1e-4) continue; const thr=lim<=ri[i]+0.05, d=thr?r[i]-ri[i]:r[i]-lim; rem+=d*dz;
+      if(!dry){ if(thr){r[i]=0;ri[i]=0;} else r[i]=lim; st.cut[i]=1; st.ra[i]=ra; st.th[i]=Math.max(0,st.th[i]-d); st.th2[i]=Math.max(0,st.th2[i]-d); st.kn[i]=0; } }
+  }else if(T==='bore'){
+    const [i0,i1]=rng(tz,n*dz);
+    for(let i=i0;i<=i1;i++){ if(r[i]<=0||tx<=ri[i]+1e-4) continue;
+      if(ri[i]<=0){crash='搪孔刀撞到實心端面！請先預鑽孔或把刀退出。';break;}
+      const thr=tx>=r[i]-0.3; rem+=(thr?r[i]-ri[i]:tx-ri[i])*dz;
+      if(!dry){ if(thr){r[i]=0;ri[i]=0;} else {ri[i]=tx;st.cutIn[i]=1;} } }
+  }else if(T==='thread'){
+    if(S.halfNut){ const [i0,i1]=rng(tz-0.5,tz+0.5),h=0.6134*S.pitch;
+      const has=st.thPsi!==null&&st.th.some(v=>v>0.01);
+      const dpsi=has?psiDiff(S.hnPsi,st.thPsi):0, bad=has&&(Math.abs(dpsi)>0.012||st.pitch!==S.pitch);
+      for(let i=i0;i<=i1;i++){ if(r[i]<=0)continue; const d=Math.min(r[i]-tx,h);
+        if(!bad){ if(d>st.th[i]+1e-4){ rem+=(d-st.th[i])*dz*0.5; if(!dry){st.th[i]=d;st.pitch=S.pitch;st.cut[i]=1;if(!has){st.thPsi=S.hnPsi;st.thBad=false;}} } }
+        else if(d>st.th2[i]+1e-4&&d>0.02){ rem+=(d-st.th2[i])*dz*0.5; if(!dry){st.th2[i]=d;st.ph2=st.pitch!==S.pitch?0.5:dpsi;st.cut[i]=1;
+          if(!st.thBad){st.thBad=true;crossMsg();}} } }
+    }else{ const [i0,i1]=rng(tz-4,tz+4);
+      for(let i=i0;i<=i1;i++){ if(r[i]<=0)continue; const lim=Math.max(0,tx+1.732*Math.abs(i*dz-tz));
+        if(r[i]>lim+1e-4){ rem+=(r[i]-lim)*dz; if(!dry){ if(lim<=ri[i]+0.05){r[i]=0;ri[i]=0;} else r[i]=lim; st.cut[i]=1; st.ra[i]=ra; st.th[i]=0; st.th2[i]=0;} } } }
+  }else if(T==='knurl'){
+    const [i0,i1]=rng(tz-5,tz+5);
+    for(let i=i0;i<=i1;i++){ if(r[i]<=0||r[i]<=tx+1e-4)continue; const d=r[i]-tx;
+      if(d>0.8){crash='壓花刀壓入過深，工件會被擠壞！請退刀。';break;}
+      rem+=d*dz*0.15; if(!dry) st.kn[i]=1; }
+  }
+  return {rem,crash};
+}
+/* 理論粗糙度 Ra = f²／(32r)；切削速度太低（積屑刃）時表面再粗 1.5 倍 */
+function raNow(T,tx){
+  const vc=PI*2*Math.max(tx,1)*S.N/1000,rn=(T==='part'||T==='thread')?0.4:S.nose;
+  let ra=S.f*S.f/(32*rn)*1000;if(vc<0.3*MAT[S.mat].vc[S.toolMat])ra*=1.5;return ra;
+}
+export function obstacle(tx,tz){
+  const T=toolType();
+  if(tz<1.2 && (T==='bore' || tx<ST.R0+24)) return '車刀撞到夾爪！縱向移動已停止。';
+  if(S.tail && T!=='bore'){ const zr=tz+(T==='turn'?12:2); const L0=ST.L0;
+    if(zr>L0){ const z=Math.min(zr,L0+40); const cr=z<L0+10?(z-L0)*0.9:15; if(tx<cr) return '車刀撞到尾座活頂心！'; } }
+  return null;
+}
+export function spinning(){return S.power&&!S.estop&&S.spindle!==0;}
