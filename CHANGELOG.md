@@ -8,8 +8,8 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [未發布 Unreleased]
 
 ### 新增 Added
-- **互動式教學課程**：面板新增「教學」分頁，讓沒碰過車床的人一步一步學會操作。每一步說明要做什麼、為什麼，鏡頭會轉到要操作的零件，做對了自動進到下一步，做錯會提醒；上方提示列同步顯示目前步驟，完成的課程保存在瀏覽器。先推出 3 課：認識車床（13 步）、安全與開機（13 步）、手輪與刻度（11 步：DRO 歸零、刻度一格多少、直徑與半徑、背隙）。
-  **Interactive lessons**: a new "Lessons" tab in the panel teaches complete beginners step by step. Each step says what to do and why, turns the camera to the part to use, moves on by itself when done correctly and warns about mistakes; the bar at the top shows the current step, and finished lessons are saved in the browser. Three lessons so far: Lathe parts (13 steps), Safety and start-up (13 steps), and Handwheels and dials (11 steps: zeroing the DRO, dial divisions, diameter vs radius, backlash).
+- **互動式教學課程**：面板新增「教學」分頁，讓沒碰過車床的人一步一步學會操作。每一步說明要做什麼、為什麼，鏡頭會轉到要操作的零件，做對了自動進到下一步，做錯會提醒；上方提示列同步顯示目前步驟，完成的課程保存在瀏覽器。先推出 6 課：認識車床（13 步）、安全與開機（13 步）、手輪與刻度（11 步：DRO 歸零、刻度一格多少、直徑與半徑、背隙）、轉速與進給（12 步：V = πDN／1000、依材料與刀具算轉速選檔位、進給量與理論粗糙度、粗車與精車，步驟中即時顯示計算結果）、對刀與端面車削（15 步：碰端面設 Z0、車端面、試車外徑量測後「對刀設定 X」）、外徑車削（20 步：照圖面粗車兩刀、停車量測、算出精車量，精車到 Ø46 ±0.1、長 40）。
+  **Interactive lessons**: a new "Lessons" tab in the panel teaches complete beginners step by step. Each step says what to do and why, turns the camera to the part to use, moves on by itself when done correctly and warns about mistakes; the bar at the top shows the current step, and finished lessons are saved in the browser. Six lessons so far: Lathe parts (13 steps), Safety and start-up (13 steps), Handwheels and dials (11 steps: zeroing the DRO, dial divisions, diameter vs radius, backlash), Speeds and feeds (12 steps: V = πDN/1000, working out the speed from material and tool and choosing a gear, feed and theoretical roughness, roughing vs finishing, with live calculations in the steps), Touching off and facing (15 steps: touch the face for Z0, face the end, test-cut and measure the OD, then "Set X"), and OD turning (20 steps: two roughing passes to a drawing, stop and measure, work out the finishing cut, and finish to Ø46 ±0.1 × 40 long).
 - 面板新增「任務」分頁：9 個加工任務（入門、基礎、進階），每題有工程圖、尺寸公差與操作提示，「放大圖 A」以藍色虛線顯示目標輪廓。開始任務會換上指定材料。
   New "Tasks" tab in the panel: 9 machining tasks (beginner, basic, advanced), each with a drawing, tolerances and tips; Detail A shows the target profile as a blue dashed line. Starting a task clamps the specified stock.
 - 交件評分：停車後依外徑、內徑、孔深、肩部位置、全長（切斷後的成品）、錐角、螺紋牙深、壓花範圍、倒角、表面粗糙度給分，超出公差 2 倍內給一半；撞刀、亂牙、吃刀過深、扳手未取下等危險操作每次扣 5 分（最多 30 分），並列出改進建議。各任務最佳成績保存在瀏覽器。
@@ -40,6 +40,10 @@ All notable changes to this project are documented here. The format follows [Kee
   Switching to the boring bar only pre-drills when the face has no hole yet, so a hole drilled from the tailstock is kept.
 - 面板分頁按鈕稍微縮窄，英文介面的關閉鈕不再貼到右緣。
   Panel tab buttons are slightly narrower so the close button no longer touches the right edge in English.
+
+### 修正 Fixed
+- 橫向自動進給車端面時，模擬速度高或畫面更新慢的情況下，會在還沒到中心前就判定「已到中心」而脫開，端面中心留下一圈沒車到；現在會先車到中心再脫開。
+  When facing with the cross auto feed at a high simulation speed or a low frame rate, the feed could disengage as "reached the center" before getting there, leaving an uncut ring in the middle of the face. It now cuts to the center before disengaging.
 
 ## [1.1.2] - 2026-12-05
 

@@ -11,13 +11,41 @@ import {setCam} from '../render/three/camera.js';
 import {PICK} from '../input/pointer.js';
 import {clearFlash,log,msg,updNext} from '../ui/notify.js';
 import {syncManualUI,updToolbar} from '../ui/controls.js';
-import {confirmBox,restartAll} from '../ui/dialogs.js';
+import {confirmBox,restartAll,syncCondUI} from '../ui/dialogs.js';
 import {focusPart,showTab} from '../ui/cockpit.js';
+import {calc,updReadouts} from '../ui/readouts.js';
+import {ST,endZ,maxRin} from '../sim/workpiece.js';
+import {PI} from '../core/math.js';
+import {MAT,SPEEDS} from '../data/catalog.js';
 /* ---------- 互動式教學課程 ----------
    步驟欄位：t 要做什麼（也顯示在上方提示列）、d 說明、why 為什麼、part 聚焦的零件（labels.js 的 id）、cam 視角、
    pick 點到這個 3D 零件（pointer.js 的 ia id）就完成、done(b) 依機台狀態判斷完成（b 是進入步驟時記下的基準）、
-   bad(b) 回傳提醒文字。沒有 pick／done 的步驟是「看完按下一步」。 */
-const zNow=()=>S.tz-(S.dro.inc?S.dro.z0:0);   // 與 DRO 的 Z 相同（課程中用直徑模式、往復台車刀）
+   bad(b) 回傳提醒文字、live() 回傳即時數據（HTML，每 0.25 秒更新）。沒有 pick／done 的步驟是「看完按下一步」。 */
+const zNow=()=>S.tz-(S.dro.inc?S.dro.z0:ST.L0);   // 與 DRO 的 Z 相同（課程中用直徑模式、往復台車刀）
+const xNow=()=>2*S.tx-(S.dro.inc?S.dro.x0:0);      // 與 DRO 的 XØ 相同
+const odEnd=()=>{const e=endZ();return 2*maxRin(e-3,e);};   // 端部外徑（游標卡尺量的值）
+/* 即時數據：切削速度與建議轉速、理論粗糙度 */
+function liveV(){
+  const c=calc(),Nr=1000*c.vrec/(PI*c.D);let best=SPEEDS[0];for(const s of SPEEDS) if(s<=Nr*1.05) best=s;
+  return `<div>V = π × ${c.D.toFixed(0)} × ${S.N} ÷ 1000 = <b>${c.Vc.toFixed(1)}</b> m/min</div>`+
+    `<div>建議 V ≈ ${c.vrec.toFixed(0)} m/min → N ≈ ${Nr.toFixed(0)} rpm → 檔位 <b>${best}</b> rpm</div>`;
+}
+function liveF(){
+  const c=calc();
+  return `<div>f = <b>${S.f.toFixed(2)}</b> mm/rev　r = ${S.nose} mm</div><div>Ra ≈ f² ÷ (32r) × 1000 = <b>${c.Ra.toFixed(2)}</b> µm</div>`;
+}
+/* 第 6 課重複的動作：縱向車到 Z −40、退刀、進刀到某個直徑 */
+const cutTo40=fin=>({t:'縱向車到 Z −40.00',part:'fl',done:()=>!S.autoFeed&&zNow()<=-39.85&&zNow()>=-40.3,
+  d:fin?'精車的進給量小，自動進給走得比較慢，耐心等。到 Z −36 左右把自動進給桿扳回「停」，再搖縱向手輪慢慢停在 −40.00。':
+    '點往復台上的自動進給桿選「縱向進給」，或按畫面下方的「縱向 ←」。車到 Z −36 左右就扳回「停」，改搖縱向手輪，看 DRO 停在 −40.00。',
+  why:'自動進給走得均勻，表面比較漂亮；但快到尺寸時要改用手輪，才停得準，也不會撞到夾頭。',
+  bad:()=>zNow()<-40.3?'車過頭了，長度已超過 40 mm。實際工作中這樣就不合格，下一刀要早一點脫開自動進給。':S.autoFeed===1&&zNow()<-36?'快到了！把自動進給桿扳回「停」，改搖縱向手輪。':''});
+const backOut=()=>({t:'退刀：先退 X，再把車刀搖回端面外',part:'cw',done:()=>zNow()>=0.5,
+  d:'橫向手輪先往外退 1～2 mm，讓刀尖離開工件表面；再轉縱向手輪，讓 Z 回到 +0.5 以上。',
+  why:'先退 X，刀尖才不會在剛車好的表面上拖出一條刮痕。',
+  bad:b=>S.tz>b.tz+1&&S.tx<b.tx+0.2?'要先退 X 再退 Z：刀尖貼著工件往回拖，會刮傷表面。':''});
+const spinOn=d=>({t:'主軸正轉',part:'sp',done:()=>S.spindle===1&&Math.abs(S.rpm)>50,d});
+const measureStep=(t,d)=>({t,part:'wk',done:b=>S.meas>b.meas,d,why:'量測前一定要停車，而且要等主軸完全停止。'});
 const LESSONS=[
   {id:'l1',no:1,name:'認識車床',sub:'找到每個部位在哪裡、做什麼用',
     steps:[
@@ -100,9 +128,118 @@ const LESSONS=[
       {t:'消除背隙的方法',d:'退刀退過頭時，不要只倒轉幾格回來：要多退半圈，再從進刀方向轉回刻度。永遠從同一個方向對刻度，讀數才準。',
         why:'DRO 量的是滑台的實際位置，不受背隙影響；刻度環量的是手輪，會受背隙影響。'},
     ],
-    end:'你已經會轉手輪、看刻度和用 DRO 量距離。接下來可以到「任務」分頁試試「外徑車削入門」，或等下一課「轉速與進給」。'},
+    end:'你已經會轉手輪、看刻度和用 DRO 量距離。下一課學怎麼選轉速和進給量。'},
+  {id:'l4',no:4,name:'轉速與進給',sub:'切削速度 V = πDN／1000、選檔位、進給量與表面粗糙度',
+    setup:()=>Object.assign(S,{power:true,keyIn:false,guard:true}),
+    steps:[
+      {t:'轉速為什麼要選？',cam:'op',d:'電源已經開了、扳手已取下、護罩已關。車削快不快，要看的不是轉速，而是「切削速度 V」：工件表面每分鐘經過刀尖幾公尺。同樣 450 rpm，粗的工件表面跑得比細的快很多。',
+        why:'V 太高，刀尖過熱很快就磨損、燒掉；V 太低，切削不順、表面粗糙，還容易在刀尖黏上一層材料（積屑刃）。'},
+      {t:'切削速度公式：V = πDN／1000',live:liveV,d:'D 是工件直徑（mm），N 是主軸轉速（rpm），除以 1000 是把 mm 換成 m。下面是現在的數值：Ø50 的工件用 450 rpm，V 約 70.7 m/min。',
+        why:'工件轉一圈，表面走過的長度就是圓周長 πD；再乘上每分鐘轉幾圈，就是每分鐘走幾公尺。'},
+      {t:'建議的切削速度由材料和刀具決定',d:'材料越硬，V 要越低；刀具越耐熱，V 可以越高。本機用的參考值（m/min）：S45C 中碳鋼用高速鋼車刀 25、碳化鎢車刀 120；鋁合金 6061 用高速鋼 90、碳化鎢 400。這一課用碳化鎢車刀車 S45C，建議 V 約 120 m/min。',
+        why:'實際的建議值要查刀具廠商的型錄，這些數字是入門用的參考。'},
+      {t:'反過來算轉速：N = 1000V／(πD)',live:liveV,d:'1000 × 120 ÷ (π × 50) ≈ 764 rpm。變速箱只有固定的幾個檔位，所以選不超過計算值、最接近的檔位：710 rpm。',
+        why:'寧可慢一檔，不要快一檔：轉速太高，刀具壽命會掉得很快。'},
+      {t:'把轉速設成 710 rpm',part:'sl',live:liveV,done:()=>S.N===710,
+        d:'點頭座上的主軸變速桿選 710 rpm，或用「設定」分頁的「主軸轉速」。主軸現在是停的，可以直接變速。看下面的 V 變成多少。',
+        why:'變速一定要在主軸完全停止時做。'},
+      {t:'進給量 f：每轉一圈，車刀走多少',d:'進給量的單位是 mm/rev：主軸轉一圈，車刀沿著 Z 前進幾 mm。f = 0.2 就是每轉一圈前進 0.2 mm；在 710 rpm 時，每分鐘前進 0.2 × 710 = 142 mm。',
+        why:'刀尖在工件表面留下螺旋狀的刀痕，相鄰兩條刀痕的間距就是 f。'},
+      {t:'把進給量調到 0.30 mm/rev',part:'gb',live:liveF,done:()=>S.f===0.3,
+        d:'點床頭下方的進給箱選 0.30 mm/rev，或用「設定」分頁的「進給量」。看下面的理論粗糙度 Ra 變大了。'},
+      {t:'再把進給量調到 0.10 mm/rev',part:'gb',live:liveF,done:()=>S.f===0.1,
+        d:'進給量變成三分之一，Ra 大約變成九分之一：粗糙度和 f 的平方成正比。',
+        why:'Ra ≈ f²／(32r)，r 是車刀的刀鼻半徑（本機預設 0.8 mm）。刀鼻半徑越大，表面也越光滑。'},
+      {t:'粗車與精車',d:'粗車是為了快速去除材料：切削深度大（每刀 1～2 mm）、進給量大（0.2～0.3 mm/rev）。精車是為了尺寸和表面：切削深度小（0.1～0.3 mm）、進給量小（0.05～0.1 mm/rev）。',
+        why:'進給量和切削深度越大，切削力和需要的馬達功率越大。超過機台的能力，主軸會悶住、車刀會崩。'},
+      spinOn('主軸會轉到 710 rpm。轉速越高，越要注意手和衣袖不要靠近夾頭。'),
+      {t:'按「自動車一刀」試車',done:b=>S.passes>b.passes,live:liveF,
+        d:'按畫面下方的「▶ 自動車一刀」，機台會用現在的轉速、進給量 0.10 和切削深度 2 mm，自動車一刀外徑。看看切屑和車出來的表面。',
+        why:'自動車一刀是示範用。下一課開始，要自己搖手輪車削。'},
+      {t:'「數據」分頁',d:'「數據」分頁會算出切削速度、進給量、切削深度、材料移除率、所需功率、理論粗糙度和預估加工時間，下面還有轉速建議和警告。以後選切削條件時，可以打開來對照。'},
+    ],
+    end:'你已經會依材料和直徑算出轉速、依粗車或精車選進給量。下一課學對刀和車端面。'},
+  {id:'l5',no:5,name:'對刀與端面車削',sub:'碰端面設 Z0、車端面、試車外徑後設定 X',
+    setup:()=>{Object.assign(S,{power:true,keyIn:false,guard:true,N:710});Object.assign(S.dro,{xset:false,zset:false,diam:true,inch:false});},
+    steps:[
+      {t:'為什麼要對刀？',cam:'op',d:'DRO 只知道車刀走了多少，不知道工件在哪裡。對刀就是用車刀輕輕碰一下工件，告訴 DRO：「刀尖在這裡時，Z 是 0」、「刀尖在這裡時，直徑是多少」。',
+        why:'每次換刀、換工件都要重新對刀，DRO 上的數字才代表工件真正的尺寸。'},
+      {t:'加工方式選「端面車削」',part:'tp',done:()=>S.op==='face',
+        d:'到「設定」分頁的「加工方式」選「端面車削」，或點四方刀座從選單選。用的是同一支外徑車刀，只是改成從外往中心橫向車。',
+        why:'鋸下來的材料端面不平，長度也不準。先把端面車平，當作量長度的基準面。'},
+      {t:'刀尖要和工件中心一樣高',part:'tl',d:'車端面最能看出刀尖高度對不對：刀尖太高或太低，車到中心會留下一個小凸台，車刀還可能崩掉。本機的車刀已經裝好在中心高度。',
+        why:'實際裝刀時，用尾座頂心的尖端比對，在刀把下面墊薄墊片調整高度。'},
+      spinOn('轉速已經設成 710 rpm（上一課算的 S45C Ø50 用碳化鎢車刀的檔位）。'),
+      {t:'讓刀尖輕輕碰到端面',part:'aw',done:()=>S.tx<ST.R0-0.2&&S.tz<=ST.L0+0.02&&S.tz>=ST.L0-0.5,
+        d:'先轉橫向手輪，讓刀尖移到外徑內側一點（XØ 約 46～49）。再慢慢轉縱向手輪往夾頭方向，碰到端面、一出現切屑就停。',
+        why:'不要用力撞上去，接近時改用滾輪一格一格轉。',
+        bad:()=>S.tz<ST.L0-0.5?'碰太深了。沒關係，下一步一樣在這裡歸零。':''},
+      {t:'按 DRO 的「Z0」',part:'dr',done:()=>S.dro.zset&&Math.abs(S.dro.z0-S.tz)<0.01,
+        d:'刀尖停在端面上，按 DRO 的「Z0」（或「機台」分頁的「Z 歸零」），Z 變成 0.000。',
+        why:'這就是 Z 方向的對刀：從現在起，Z 讀數就是刀尖離端面多遠。'},
+      {t:'橫向退刀到外徑外面',part:'cw',done:()=>S.tx>ST.R0+0.5,
+        d:'逆時針轉橫向手輪，讓 XØ 大於 51，刀尖離開工件外徑。縱向手輪不要動。'},
+      {t:'縱向進刀到 Z −0.50',part:'aw',done:()=>Math.abs(zNow()+0.5)<=0.05,
+        d:'往夾頭方向轉縱向手輪，看 DRO 停在 −0.50。這 0.5 mm 就是這一刀端面要車掉的量。',
+        bad:()=>zNow()<-0.6?'超過了：往回多退一點，再從右往左轉到 −0.50（消除背隙）。':''},
+      {t:'橫向進給，車到中心',part:'fl',done:()=>endZ()<=ST.L0-0.3,
+        d:'點自動進給桿選「橫向進給」，或按畫面下方的「橫向 ↑」，車刀會從外往中心車，到中心自動停止。也可以自己轉橫向手輪。',
+        why:'車端面時，越接近中心切削速度越低，表面會稍微粗一點，這是正常的。'},
+      {t:'在新的端面重新按「Z0」',part:'dr',done:()=>S.dro.zset&&Math.abs(S.dro.z0-S.tz)<0.01&&S.dro.z0<ST.L0-0.2,
+        d:'刀尖現在就在車好的端面上，再按一次「Z0」。以後量長度都從這個新端面算起。'},
+      {t:'X 對刀：先試車一小段外徑',part:'cw',done:()=>zNow()<=-5&&odEnd()<2*ST.R0-0.2,
+        d:'先往右退出端面，再把刀尖移到 XØ 49 左右（比外徑小 1 mm）。然後往夾頭方向搖縱向手輪，車出約 5 mm 長的一段外徑。',
+        why:'X 對刀要用車出來、量得到的直徑，所以先車一小段。'},
+      {t:'只退 Z，X 不要動',part:'aw',done:()=>S.tz>endZ()+1&&Math.abs(2*S.tx-odEnd())<0.01,
+        d:'只轉縱向手輪，讓車刀往右離開工件。橫向手輪千萬不要動，刀尖的 X 位置要停在剛剛車出的直徑上。',
+        bad:()=>S.tz>endZ()+1&&Math.abs(2*S.tx-odEnd())>=0.01?'X 動到了：刀尖已經不在剛才車的直徑上。請再車一小段外徑，然後只退 Z。':''},
+      measureStep('停車，量剛才車的外徑','把主軸停下來，等它完全停止後點工件（或「機台」分頁的「游標卡尺量測」）。上方提示列會顯示「端部外徑」，把數字記下來。'),
+      {t:'輸入量得的直徑，按「對刀設定 X」',part:'dr',done:()=>S.dro.xset&&S.dro.diam&&Math.abs(xNow()-odEnd())<0.02,
+        d:'到「機台」分頁的 DRO，在輸入框填入剛才量到的端部外徑，再按「對刀設定 X」。XØ 會變成你輸入的數字。',
+        why:'模擬器的 X 讀數其實本來就是準的；但真的車床換刀、換工件後，X 要這樣重新對刀才會準。'},
+      {t:'對刀完成',d:'現在 Z 是從新端面算起的距離，XØ 是刀尖會車出來的直徑。下一課就用這兩個數字照圖面車外徑。'},
+    ],
+    end:'你已經會車端面，也會用試車、量測來對刀。下一課照圖面把外徑車到尺寸。'},
+  {id:'l6',no:6,name:'外徑車削',sub:'粗車兩刀、量測、精車到 Ø46 ±0.1、長 40',
+    setup:()=>Object.assign(S,{power:true,keyIn:false,guard:true,N:710,f:0.2}),
+    steps:[
+      {t:'看懂圖面',cam:'op',d:'S45C Ø50 的圓棒，要從端面起車出一段 Ø46 ±0.1、長 40 mm 的外徑。±0.1 表示車出 Ø45.90～Ø46.10 都合格。',
+        why:'直徑要車掉 4 mm，一刀車完太多，所以分成粗車和精車。'},
+      {t:'加工計畫',d:'粗車第 1 刀：Ø50 → Ø48。粗車第 2 刀：Ø48 → Ø46.40，留 0.4 mm 給精車。量測後，精車到 Ø46.00。',
+        why:'粗車的尺寸不會剛好。先留一點，量過再精車，才不會車小。外徑車小了就補不回來。'},
+      {t:'DRO 已經對好',part:'dr',d:'這一課的 DRO 用 ABS（絕對座標）：XØ 就是刀尖的直徑，Z 以端面為 0，往夾頭方向是負的。上一課學過對刀，這一課專心練車削。'},
+      spinOn('轉速 710 rpm、進給量 0.20 mm/rev，是 S45C Ø50 粗車用的條件。'),
+      {t:'把車刀移到端面前方，Z 在 +1～+5 之間',part:'aw',done:()=>zNow()>=1&&zNow()<=5,
+        d:'轉縱向手輪，讓車刀在端面右邊、還沒碰到工件的位置。'},
+      {t:'粗車第 1 刀：橫向進刀到 XØ 48.00',part:'cw',done:()=>Math.abs(xNow()-48)<=0.05&&zNow()>0.3,
+        d:'從外往內轉橫向手輪，看 DRO 的 XØ 停在 48.00（誤差 0.05 內）。快到時用滾輪一格一格轉。',
+        bad:()=>xNow()<47.9?'進過頭了：多退半圈，再慢慢進到 48.00（消除背隙）。':''},
+      cutTo40(false),
+      backOut(),
+      {t:'粗車第 2 刀：橫向進刀到 XØ 46.40',part:'cw',done:()=>Math.abs(xNow()-46.4)<=0.05&&zNow()>0.3,
+        d:'一樣從外往內，讓 XØ 停在 46.40。從 48.00 算起是進 32 格（1.6 ÷ 0.05）。',
+        bad:()=>xNow()<46.3?'進過頭了：多退半圈，再慢慢進到 46.40。':''},
+      cutTo40(false),
+      backOut(),
+      measureStep('停車量測','把主軸停下來，等它完全停止後點工件（或按 M）。上方提示列會顯示端部外徑，應該是 Ø46.40 左右。'),
+      {t:'算出精車要進多少',d:'量得 Ø46.40，比目標 Ø46.00 大 0.40 mm。橫向刻度每格是直徑 0.05 mm，0.40 ÷ 0.05 = 8 格。如果你量到的數字不一樣，就用量到的數字算。',
+        why:'精車量要用量測值來算，不是只看 DRO：真的車床上，車刀受力會稍微被推開（讓刀），車出來的直徑可能比 DRO 大一點。'},
+      {t:'精車條件：進給量調到 0.10 以下',part:'gb',live:liveF,done:()=>S.f<=0.1,
+        d:'點進給箱（或「設定」分頁的「進給量」）選 0.10 或 0.08 mm/rev。看下面的 Ra 變小了。',
+        why:'精車的切削深度只有 0.2 mm，進給量小，表面才會光滑。'},
+      spinOn('重新開車。'),
+      {t:'精車：橫向進刀到 XØ 46.00',part:'cw',done:()=>Math.abs(xNow()-46)<=0.03&&zNow()>0.3,
+        d:'從外往內轉到 XØ 46.00，或從 46.40 的位置再進 8 格。精車要更小心，誤差 0.03 以內。',
+        bad:()=>xNow()<45.95?'進過頭了：多退半圈，再慢慢進到 46.00。':''},
+      cutTo40(true),
+      backOut(),
+      measureStep('停車量測成品','停車後點工件量測，看端部外徑是不是在 Ø45.90～Ø46.10 之間。'),
+      {t:'對照圖面檢查',d:'直徑在 Ø45.90～Ø46.10 就合格。長度看肩部的位置：Z 停在 −40.00，肩部就在離端面 40 mm 的地方。最後別忘了清切屑、關電源。',
+        why:'實際工作中，每一刀都要確認尺寸，才不會一路錯下去。'},
+    ],
+    end:'你已經能照圖面車出一段有公差的外徑。到「任務」分頁做「外徑車削入門」，系統會依圖面評分。下一課「階級軸」製作中。'},
 ];
-const COMING=['轉速與進給','對刀與端面車削','外徑車削','階級軸','尾座作業','錐度、螺紋、切斷','結業任務'];
+const COMING=['階級軸','尾座作業','錐度、螺紋、切斷','結業任務'];
 const KEY='lathe-lessons';
 export let LESSON=null;   // {L, i, b: 進入步驟時的基準, ok: 本步已完成, fin: 整課完成, warned}
 function doneIds(){try{return new Set(JSON.parse(localStorage.getItem(KEY)||'[]'));}catch(e){return new Set();}}
@@ -111,7 +248,7 @@ const nextBtn=nx=>`<button class="btn primary big" id="lsNext">下一課：${nx.
 const step=()=>LESSON&&!LESSON.fin?LESSON.L.steps[LESSON.i]:null;
 function enter(i){
   const L=LESSON;L.i=i;L.ok=false;L.warned='';
-  L.b={tz:S.tz,tx:S.tx,hx:hwPos('x'),pick:PICK.n,dir:0,flips:0};
+  L.b={tz:S.tz,tx:S.tx,hx:hwPos('x'),pick:PICK.n,dir:0,flips:0,passes:S.passes,meas:S.meas};L.live='';
   const st=step();if(st.part)focusPart(st.part);else if(st.cam)setCam(st.cam);
   lessonUI();updNext();
 }
@@ -128,7 +265,7 @@ export function startLesson(id){
   const run=()=>{
     restartAll();S.N=450;
     if(L.setup)L.setup();
-    updToolbar();syncManualUI();clearFlash();
+    syncCondUI();updReadouts();updToolbar();syncManualUI();clearFlash();
     LESSON={L,i:0};enter(0);showTab('lesson',false);
     log(`開始第 ${L.no} 課「${L.name}」`,'info');
   };
@@ -151,12 +288,13 @@ function tick(){
   if(Math.abs(dh)>1e-6){const dir=Math.sign(dh);if(b.dir&&dir!==b.dir)b.flips++;b.dir=dir;b.hx=hx;}
   const ok=st.pick?(PICK.at[st.pick]||0)>b.pick:st.done?st.done(b):false;
   if(ok){LESSON.ok=true;lessonUI();updNext();setTimeout(()=>{if(LESSON&&LESSON.ok&&step()===st)go(1);},900);return;}
+  if(st.live){const h=st.live(),el=$('#lsLive');if(el&&h!==LESSON.live){LESSON.live=h;el.innerHTML=h;}}
   if(st.bad){const w=st.bad(b);if(w&&w!==LESSON.warned){LESSON.warned=w;msg(w,'warn');}else if(!w)LESSON.warned='';}
 }
 setInterval(tick,250);
 /* 面板 */
 const card=(L,ok)=>`<button class="lsn-card${ok?' done':''}" data-l="${L.id}"><span class="lsn-no">${ok?'✓':L.no}</span><span class="lsn-tx"><b>第 ${L.no} 課　${L.name}</b><small>${L.sub}</small></span><span class="lsn-n">${L.steps.length} 步</span></button>`;
-const soon=(t,i)=>`<div class="lsn-card soon"><span class="lsn-no">${i+4}</span><span class="lsn-tx"><b>第 ${i+4} 課　${t}</b><small>製作中</small></span></div>`;
+const soon=(t,i)=>`<div class="lsn-card soon"><span class="lsn-no">${i+7}</span><span class="lsn-tx"><b>第 ${i+7} 課　${t}</b><small>製作中</small></span></div>`;
 export function lessonUI(){
   const box=$('#lessonBox');if(!box)return;
   if(!LESSON){
@@ -179,9 +317,11 @@ export function lessonUI(){
   const st=step(),act=!!(st.pick||st.done);
   const stTx=LESSON.ok?'✓ 做得好！':'⏳ 換你操作，做對了會自動進到下一步',nxTx=act?'跳過這一步':'下一步 →';
   const why=st.why?`<div class="lsn-why"><b>為什麼？</b><p>${st.why}</p></div>`:'',show=st.part?'<button class="btn" id="lsShow">📍 帶我去</button>':'';
+  if(st.live)LESSON.live=st.live();
+  const live=st.live?`<div class="lsn-live" id="lsLive">${LESSON.live}</div>`:'';
   box.innerHTML=`<div class="lsn-hd"><span>第 ${L.no} 課　${L.name}</span><span class="lsn-cnt">${LESSON.i+1} / ${n}</span></div>`+
     `<div class="lsn-bar"><i style="width:${(LESSON.i+(LESSON.ok?1:0))/n*100}%"></i></div>`+
-    `<div class="lsn-step${LESSON.ok?' ok':''}"><div class="lsn-t">${st.t}</div><p>${st.d}</p>${why}`+
+    `<div class="lsn-step${LESSON.ok?' ok':''}"><div class="lsn-t">${st.t}</div><p>${st.d}</p>${live}${why}`+
     (act?`<div class="lsn-st">${stTx}</div>`:'')+`</div>`+
     `<div class="lsn-btns">${show}`+
     `<button class="btn${act?'':' primary'}" id="lsNext">${nxTx}</button>`+

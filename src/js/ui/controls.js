@@ -220,5 +220,5 @@ export function measure(){
   if(odMin<odMax-0.01) t+=T(`（最小 Ø${odMin.toFixed(2)}、最大 Ø${odMax.toFixed(2)}）`);
   if(id>0) t+=T(`，內徑 Ø${id.toFixed(2)}`);
   if(ST.th.some(v=>v>0)){let tr=0;for(let i=0;i<ST.n;i++) if(ST.th[i]>0&&ST.r[i]>tr) tr=ST.r[i]; t+=T(`，螺紋 M${(2*tr).toFixed(0)}×${ST.pitch}`);if(ST.thBad)t+=T('（已亂牙，不合格）');}
-  msg(t+' mm','ok');
+  msg(t+' mm','ok');S.meas++;   // 教學課程用來判斷「已量測」
 }

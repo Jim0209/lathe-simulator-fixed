@@ -29,3 +29,5 @@ button.lsn-card:hover{border-color:#8fa2ad}
 .lsn-fin{text-align:center;padding:10px 4px}.lsn-fin p{font-size:13.5px;line-height:1.6}
 .lsn-big{font-size:44px;color:var(--green);font-weight:900;line-height:1}
 .nextbar.lesson{background:var(--blue2);border-color:#b2cfeb;color:#143f6a}
+.lsn-live{margin-top:8px;background:#f4f6f8;border:1px solid var(--line);border-radius:6px;padding:6px 9px;font-family:var(--mono);font-size:12.5px;line-height:1.6}
+.lsn-live b{color:#0b5d3b}

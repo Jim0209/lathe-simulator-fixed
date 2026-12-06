@@ -41,7 +41,7 @@ export function frame(now){
   else if(spinning()&&S.spindle>0){
     if(S.autoFeed===1){const v=S.f*S.N/60*sdt;if(S.tz-v<1.5){S.autoFeed=0;syncManualUI();msg('接近夾爪，縱向自動進給已脫開。','warn');}else moveTool(S.tx,S.tz-v);}
     else if(S.autoFeed===2){const v=S.f*S.N/60*sdt,dir=toolType()==='bore'?1:-1;const nx=S.tx+dir*v;
-      if(dir<0&&nx<-0.5){S.autoFeed=0;syncManualUI();msg('已到中心，橫向自動進給已脫開。','info');}else if(dir>0&&nx>ST.R0){S.autoFeed=0;syncManualUI();}else moveTool(nx,S.tz);}
+      if(dir<0&&nx<-0.5){moveTool(-0.5,S.tz);S.autoFeed=0;syncManualUI();msg('已到中心，橫向自動進給已脫開。','info');}else if(dir>0&&nx>ST.R0){S.autoFeed=0;syncManualUI();}else moveTool(nx,S.tz);}
   }
   if(S.hnWait&&!S.running) nutCheck();
   S.cutRate+=(S.remAcc/Math.max(dt,1e-3)-S.cutRate)*Math.min(1,dt*8);S.remAcc=0;
