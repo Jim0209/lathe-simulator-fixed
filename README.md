@@ -28,6 +28,7 @@
 - **真實的操作流程與安全連鎖**：扳手沒取下不能開車、護罩未關主軸無法啟動、旋轉中不能變速或量測、自動進給與半螺帽互鎖；吃刀過深、撞到夾爪或頂心會警告。
 - **8 種加工**：外徑、端面、搪孔、車螺紋、錐度、壓花、仿形、切斷，可在同一支工件上接續加工。
 - **9 種 DEMO 自動加工**：階級軸、螺桿 M20×2.5、壓花手柄、車床頂心、西洋棋兵、軸套、V 型皮帶輪、圓球把手、陀螺；成品會掉進切屑盤。
+- **7 個加工任務與評分**：從入門到進階（外徑、階級軸、端面與切斷、錐度銷、螺桿、軸套、壓花手柄），每題有工程圖與公差，「放大圖 A」會畫出藍色虛線目標輪廓。自己照圖加工，停車後按「交件評分」：依尺寸公差、肩部位置、錐角、牙深、壓花範圍與表面粗糙度給分（超出公差 2 倍內給一半），撞刀、亂牙、扳手沒取下等危險操作每次扣 5 分，並列出改進建議；各任務的最佳成績會保存在瀏覽器。
 - **牙標、背隙、小刀台**：在牙標錯誤刻線合上半螺帽會亂牙，可用反轉退回法；手輪換向有背隙死區（機台面板可調），刻度環與 DRO 會差幾格；小刀台有獨立手輪，車螺紋時沿 29.5° 單側進刀、車錐度時沿錐角進給。
 - **數位顯示器（DRO）**：X（直徑／半徑）、Z、轉速與切削速度；可歸零、ABS/INC、mm/inch、對刀輸入。
 - **切削數據**：切削速度、材料移除率、切削力、所需功率、理論粗糙度、加工時間，並提示是否超出建議值。
@@ -123,6 +124,7 @@ The whole app is **a single HTML file** — no install, no server — and works 
 - **Realistic procedure and safety interlocks**: the spindle won't start with the chuck key in or the guard open, no speed changes or measuring while it turns, auto feed and half-nut are interlocked; warnings for excessive depth of cut and crashes into the jaws or tailstock center.
 - **8 operations**: OD turning, facing, boring, threading, taper, knurling, profiling and parting — all on the same workpiece.
 - **9 automatic DEMOs**: stepped shaft, M20×2.5 threaded rod, knurled handle, lathe center, chess pawn, bushing, V-belt pulley, ball knob and spinning top; the finished part drops into the chip tray.
+- **7 machining tasks with grading**: from beginner to advanced (OD turning, stepped shaft, facing and parting, taper pin, threaded rod, bushing, knurled handle). Each task has a drawing with tolerances, and Detail A shows the target profile as a blue dashed line. Machine the part yourself, stop the spindle and press "Submit for grading": points are given for diameters, shoulder positions, taper angle, thread depth, knurl coverage and surface roughness (half points within twice the tolerance). Each unsafe action such as a crash, a split thread or leaving the chuck key in costs 5 points, and the result lists what to improve. Your best score for each task is saved in the browser.
 - **Thread dial, backlash, compound rest**: closing the half-nut on the wrong dial line splits the thread (or reverse the spindle to back out with the nut closed); reversing a handwheel has a backlash dead zone (adjustable in the machine panel), so the dial ring and DRO can disagree; the compound rest has its own handwheel and feeds along 29.5° for threads or along the taper angle.
 - **Digital readout (DRO)**: X (diameter/radius), Z, spindle speed and cutting speed; zero, ABS/INC, mm/inch and touch-off.
 - **Cutting data**: cutting speed, removal rate, cutting force, power, theoretical roughness and machining time, with warnings when you exceed recommended values.
@@ -206,6 +208,7 @@ This simulator is for teaching. Cutting values come from simplified models and t
 <p align="center">
   <img src="docs/screenshot-en.png" width="49%" alt="English UI">
   <img src="docs/demo-spinning-top.png" width="49%" alt="DEMO: spinning top">
+  <img src="docs/task-grading.png" width="49%" alt="Task grading">
 </p>
 
 © 2026 Sam Lin · samlin0925@gmail.com · MIT License

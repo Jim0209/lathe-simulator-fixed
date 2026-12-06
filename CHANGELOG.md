@@ -7,6 +7,18 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [未發布 Unreleased]
 
+### 新增 Added
+- 面板新增「任務」分頁：7 個加工任務（入門、基礎、進階），每題有工程圖、尺寸公差與操作提示，「放大圖 A」以藍色虛線顯示目標輪廓。開始任務會換上指定材料。
+  New "Tasks" tab in the panel: 7 machining tasks (beginner, basic, advanced), each with a drawing, tolerances and tips; Detail A shows the target profile as a blue dashed line. Starting a task clamps the specified stock.
+- 交件評分：停車後依外徑、內徑、肩部位置、全長（切斷後的成品）、錐角、螺紋牙深、壓花範圍、表面粗糙度給分，超出公差 2 倍內給一半；撞刀、亂牙、吃刀過深、扳手未取下等危險操作每次扣 5 分（最多 30 分），並列出改進建議。各任務最佳成績保存在瀏覽器。
+  Grading: after stopping the spindle, points are given for outside and bore diameters, shoulder positions, overall length (of the parted-off piece), taper angle, thread depth, knurl coverage and surface roughness, with half points within twice the tolerance. Each unsafe action (crash, split thread, cut too deep, chuck key left in, …) costs 5 points (30 at most), and the result lists what to improve. The best score for each task is saved in the browser.
+- 工件每一段會記錄最後一刀留下的理論表面粗糙度，切削速度低於建議值的 30% 時粗糙度變差。
+  Each section of the workpiece now records the theoretical roughness left by the last cut; cutting below 30% of the recommended speed makes it rougher.
+
+### 改進 Changed
+- 面板分頁按鈕稍微縮窄，英文介面的關閉鈕不再貼到右緣。
+  Panel tab buttons are slightly narrower so the close button no longer touches the right edge in English.
+
 ## [1.1.2] - 2026-12-05
 
 ### 改進 Changed
