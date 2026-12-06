@@ -89,7 +89,7 @@ export function focusPart(id,name){   // name：標記上顯示的名稱，預�
   if(!R3)return;const p=parts3D().find(x=>x.id===id);if(!p)return;
   let v;if(id==='nz'){if(!R3.nozzleLocal)return;v=R3.crossG.localToWorld(R3.nozzleLocal.clone());}else v=new THREE.Vector3(...p.p);
   R3.follow=false;R3.camMode='free';$$('#camsel button').forEach(b=>b.classList.remove('on'));
-  const dist=(id==='el'||id==='bd'?620:430)*(isPhone()?1:1.5);R3.cam.position.set(v.x+dist*0.35,v.y+dist*0.42,v.z+dist*0.84);R3.ctl.target.copy(v);
+  const dist=(['el','bd','wy','hs'].includes(id)?620:430)*(isPhone()?1:1.5);R3.cam.position.set(v.x+dist*0.35,v.y+dist*0.42,v.z+dist*0.84);R3.ctl.target.copy(v);
   /* 平板、手機橫向時面板浮在 3D 畫面右側：把視角往右平移，讓零件落在沒被面板蓋住的區域中央 */
   const cv=R3.renderer.domElement.getBoundingClientRect(),dr=$('#drawer').getBoundingClientRect();
   const cover=!isPhone()&&drawerIsOpen()&&dr.width&&dr.left<cv.right&&dr.right>cv.left?Math.max(0,cv.right-Math.max(dr.left,cv.left)):0;
