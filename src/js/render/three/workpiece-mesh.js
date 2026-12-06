@@ -12,7 +12,8 @@ import {frac,tdM,tdTurn} from '../../sim/thread-dial.js';
 import {geom} from '../../sim/geometry.js';
 import {runs} from '../detail/canvas2d.js';
 import {addMesh,hash,tdTex} from './builders.js';
-import {R3,buildTool,toolTipLocal} from './machine.js';
+import {R3,buildDrill,buildTool,toolTipLocal} from './machine.js';
+import {TW,isTailOp,tailTool} from '../../sim/tailstock.js';
 import {drawDRO} from '../../ui/dro.js';
 /* ---------- 工件幾何（旋轉體）---------- */
 export function buildWork(){
@@ -92,10 +93,10 @@ export function dropPiece3D(piece){
   while(R3.pieces.length>4){const p=R3.pieces.shift();R3.pieceGroup.remove(p.mesh);}
 }
 export function spawn3D(n,x,z){
-  const inside=toolType()==='bore',curl=MAT[S.mat].curl;
+  const inside=toolType()==='bore'||isTailOp(),curl=MAT[S.mat].curl;
   for(let k=0;k<n;k++){
     if(R3.chips.length>=900) R3.chips.shift();
-    R3.chips.push({p:new THREE.Vector3(S.tz+(inside?2:1),inside?0:3,x+(inside?0:1)),
+    R3.chips.push({p:new THREE.Vector3(z+(inside?2:1),inside?0:3,x+(inside?0:1)),
       v:inside?new THREE.Vector3(250+Math.random()*250,(Math.random()-.3)*80,(Math.random()-.5)*60):new THREE.Vector3((Math.random()-.4)*160,120+Math.random()*260,180+Math.random()*320),
       r:new THREE.Euler(Math.random()*6,Math.random()*6,Math.random()*6),w:new THREE.Vector3(Math.random()*20,Math.random()*20,Math.random()*20),rest:false,curl,s:0.7+Math.random()*0.9});
   }
@@ -141,8 +142,9 @@ export function sync3D(){
   const t=toolTipLocal();R3.toolG.position.copy(t);
   const cd=compDir();R3.compG.rotation.y=cd.rot;
   R3.compG.position.set(0,0,0);R3.postG.position.set(S.cu*cd.uz,0,S.cu*cd.ux);R3.hoseG.position.copy(R3.postG.position);
-  R3.aw.rotation.z=-(hwPos('z')/25)*2*PI;R3.awDial.rotation.z=R3.aw.rotation.z;
-  R3.cw.rotation.z=(hwPos('x')/2.5)*2*PI;R3.cwDial.rotation.z=R3.cw.rotation.z;
+  const tl=isTailOp();   // 鑽孔時往復台停在 S.park，縱向／橫向手輪不動
+  R3.aw.rotation.z=-((tl?S.park.z:hwPos('z'))/25)*2*PI;R3.awDial.rotation.z=R3.aw.rotation.z;
+  R3.cw.rotation.z=((tl?S.park.x:hwPos('x'))/2.5)*2*PI;R3.cwDial.rotation.z=R3.cw.rotation.z;
   R3.cmw.rotation.z=-(hwPos('c')/2.5)*2*PI;R3.cmDial.rotation.z=R3.cmw.rotation.z;
   R3.afPiv.rotation.y=S.autoFeed===1?-0.45:S.autoFeed===2?0.45:0;
   R3.hnPiv.rotation.x=S.halfNut?-0.5:S.hnWait?-0.22:0;
@@ -157,9 +159,12 @@ export function sync3D(){
   R3.esb.position.z=S.estop?14:19;
   // 尾座
   const L0=ST.L0;R3.tailG.position.x=g.tsZ;
-  const qx0=S.tail?(L0+40-g.tsZ):(-8);
-  if(R3.qx0!==qx0){R3.qx0=qx0;R3.quill.geometry.dispose();const qg=new THREE.CylinderGeometry(25,25,40-qx0,32);qg.rotateZ(-PI/2);R3.quill.geometry=qg;R3.quill.position.x=(qx0+40)/2;}
-  R3.centerG.position.x=S.tail?(L0-g.tsZ):(qx0-40);
+  const qx0=tl?(S.tz+tailTool().TL-g.tsZ):S.tail?(L0+40-g.tsZ):(-8);   // 套筒前端（尾座座標）
+  if(R3.qx0!==qx0){R3.qx0=qx0;R3.quill.scale.x=(40-qx0)/40;R3.quill.position.x=(qx0+40)/2;}
+  R3.centerG.visible=!tl;R3.centerG.position.x=S.tail?(L0-g.tsZ):(qx0-40);
+  R3.drillG.visible=tl;
+  if(tl){const k=S.op+'|'+S.dd;if(R3.drillKey!==k){R3.drillKey=k;buildDrill();}
+    R3.drillG.position.x=S.tz-g.tsZ;R3.twheel.rotation.z=-(hwPos('z')/TW)*2*PI;}
   // 燈
   R3.bulb.material.emissiveIntensity=S.light?2.5:0;R3.spot.intensity=S.light?3.5e4:0;R3.spot.target.position.set(S.tz,0,S.tx);
   R3.scene.background.set(S.light?'#cdd5db':'#9aa3aa');

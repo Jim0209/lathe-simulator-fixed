@@ -5,7 +5,7 @@
 import {$,$$} from '../core/dom.js';
 import {LANG,T} from '../i18n/i18n.js';
 import {clamp} from '../core/math.js';
-import {FEEDS,MAT,NOSES,OPS,PITCHES,SPEEDS} from '../data/catalog.js';
+import {CHAMS,FEEDS,MAT,NOSES,OPS,PITCHES,SPEEDS} from '../data/catalog.js';
 import {S,blOf} from '../sim/state.js';
 import {ST,endZ,homeTool,maxR,maxRiIn,maxRin,minRiIn,minRin,newStock,predrill,toolType} from '../sim/workpiece.js';
 import {spinning} from '../sim/cutting.js';
@@ -27,6 +27,7 @@ import {TASK,taskClick,taskStart} from '../features/tasks.js';
 import {setHdr} from './cockpit.js';
 import {PR,nextProb} from '../features/practice.js';
 import {QZ,newQuiz} from '../features/quiz.js';
+import {DRILLS,isTailOp,tailHome} from '../sim/tailstock.js';
 export function updStart(){const b=$('#bStart');if(S.running){b.innerHTML='❚❚ 暫停進給 <kbd>Space</kbd>';b.classList.add('pause');}else{b.innerHTML=(S.prog?'▶ 繼續自動切削':'▶ 自動車一刀（示範）')+' <kbd>Space</kbd>';b.classList.remove('pause');}}
 export function updToolbar(){
   $('#bPower').classList.toggle('on',S.power);
@@ -36,7 +37,7 @@ export function updToolbar(){
   $$('[data-sp]').forEach(b=>b.classList.toggle('on',+b.dataset.sp===S.spindle));
   $('#bEstop').classList.toggle('on',S.estop);$('#bEstop').textContent=S.estop?'解除急停':'緊急停止';
   $('#bLabels').classList.toggle('on',S.labels);
-  const items=[[S.power&&!S.estop,'開啟電源，急停未按下'],[!S.keyIn,'取下夾頭扳手'],[S.guard,'關上夾頭護罩'],[spinning()&&S.spindle>0,'主軸操作桿扳至「正轉」'],[S.coolant||S.mat==='fc250','開啟切削液（鑄鐵乾切免）'],[S.passes>0||S.cutTime>0||ST.cut.some(v=>v),'切削工件（轉手輪或按自動車一刀）']];
+  const items=[[S.power&&!S.estop,'開啟電源，急停未按下'],[!S.keyIn,'取下夾頭扳手'],[S.guard,'關上夾頭護罩'],[spinning()&&S.spindle>0,'主軸操作桿扳至「正轉」'],[S.coolant||S.mat==='fc250','開啟切削液（鑄鐵乾切免）'],[S.passes>0||S.cutTime>0||ST.cut.some(v=>v)||ST.cutIn.some(v=>v),'切削工件（轉手輪或按自動車一刀）']];
   updNext();
   $('#checklist').innerHTML=items.map(([ok,t],i)=>`<li class="${ok?'ok':''}"><span class="bx">${ok?'✓':''}</span>${i+1}. ${t}</li>`).join('');
 }
@@ -61,14 +62,17 @@ export function opgrid(){
   $('#opDesc').textContent=OPS[S.op].desc;
   $('#wrapPitch').style.display=S.op==='thread'?'':'none';
   $('#wrapTaper').style.display=S.op==='taper'?'':'none';
-  $('#wrapA').style.display=['thread','knurl','part'].includes(S.op)?'none':'';
+  $('#wrapA').style.display=['thread','knurl','part','center','drill','chamfer'].includes(S.op)?'none':'';
+  $('#wrapDrill').style.display=S.op==='drill'?'':'none';
+  $('#wrapCh').style.display=S.op==='chamfer'?'':'none';
   $('#lF').style.display=$('#selF').style.display=S.op==='thread'?'none':'';
 }
 export function setOp(k){
   if(S.running||S.prog){msg('請先暫停並完成目前的加工再換刀。','warn');if(S.running)return;abortProg();}
-  if(spinning()&&S.spindle){ /* 允許，但提示 */ }
+  if(isTailOp()&&ST&&S.tz<endZ()){msg('鑽頭還在孔內！請先轉尾座手輪把鑽頭退出孔外，再換刀。','warn');return;}
   S.op=k;S.autoFeed=0;S.halfNut=S.hnWait=false;
-  if(k==='bore'&&ST) predrill(false);
+  if(isTailOp()&&S.tail){S.tail=false;updToolbar();log(`退開尾座活頂心，改裝${OPS[k].tn}`,'info');}
+  if(k==='bore'&&ST&&!(ST.ri[Math.round(endZ()/ST.dz)]>0)) predrill(false);   // 端面還沒有孔才預鑽
   homeTool();opgrid();syncManualUI();updReadouts();
   log(`換刀：${OPS[k].tn}（${OPS[k].name}）`,'info');
 }
@@ -76,11 +80,13 @@ function fillSel(id,arr,val,lab){$(id).innerHTML=arr.map(v=>`<option value="${v}
 export function initUI(){
   fillSel('#selN',SPEEDS,S.N,v=>`${v} rpm`);fillSel('#selF',FEEDS,S.f,v=>`${v.toFixed(2)} mm/rev`);
   fillSel('#selP',PITCHES,S.pitch,v=>`P ${v} mm`);fillSel('#selR',NOSES,S.nose,v=>`r = ${v} mm`);
+  fillSel('#selDD',DRILLS,S.dd,v=>`Ø${v} mm`);fillSel('#selCh',CHAMS,S.ch,v=>`C${v}`);
   opgrid();updVals();
 }
 export function updVals(){
   $('#vN').textContent=S.N+' rpm';$('#vF').textContent=S.f.toFixed(2)+' mm/rev';$('#vP').textContent=S.pitch+' mm';
   $('#vA').textContent=S.a.toFixed(1)+' mm';$('#vT').textContent=S.taper.toFixed(1)+'°';$('#stockInfo').innerHTML=`${MAT[S.mat].name}　<b>Ø${S.D} × ${S.L}</b> mm`;$('#vR').textContent=S.nose+' mm';
+  $('#vDD').textContent='Ø'+S.dd+' mm';$('#vDp').textContent=S.dp+' mm';$('#vCh').textContent='C'+S.ch;
 }
 export function bind(){
   $('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;$$('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
@@ -92,11 +98,13 @@ export function bind(){
   $('#bCool').onclick=()=>{S.coolant=!S.coolant;updToolbar();updReadouts();};
   $('#bLight').onclick=()=>{S.light=!S.light;updToolbar();};
   $('#bTail').onclick=()=>{if(S.running){msg('加工中不可移動尾座。','warn');return;}
+    if(isTailOp()){msg(`尾座目前裝著${OPS[S.op].tn}。要頂活頂心，請先換回刀座上的車刀。`,'info');return;}
     if(!S.tail&&['face','part','bore'].includes(S.op)){msg(`${OPS[S.op].name}時不能使用尾座頂心。`,'warn');return;}
     S.tail=!S.tail;if(S.tail&&toolType()!=='bore'&&S.tx<30&&S.tz>ST.L0-14){S.tx=Math.max(S.tx,30);}log(S.tail?'尾座活頂心頂上工件':'退開尾座','info');updToolbar();updReadouts();};
   $('#bEstop').onclick=estop;
   $('#bStart').onclick=startPause;
   $('#bHome').onclick=()=>{if(S.running){msg('請先暫停。','warn');return;}abortProg();S.autoFeed=0;
+    if(isTailOp()){moveTool(0,S.qh);syncManualUI();msg('鑽頭已退回（套筒縮回）。','info');return;}
     const e=endZ(),R=maxR();
     if(toolType()==='bore'){ if(S.tz<e+1) moveTool(Math.min(S.tx,minRiIn(S.tz,e)-0.6),S.tz); moveTool(S.tx,e+12); }
     else { if(S.tz<e+1) moveTool(Math.max(S.tx,R+5),S.tz); }
@@ -137,6 +145,11 @@ export function bind(){
   $('#selF').onchange=e=>{S.f=+e.target.value;updVals();updReadouts();};
   $('#selP').onchange=e=>{S.pitch=+e.target.value;updVals();updReadouts();};
   $('#selR').onchange=e=>{S.nose=+e.target.value;updVals();updReadouts();};
+  $('#selDD').onchange=e=>{const v=+e.target.value;
+    if(S.op==='drill'&&(S.running||S.tz<endZ())){msg('鑽頭還在孔內！請先退出孔外，再換鑽頭。','warn');e.target.value=S.dd;return;}
+    S.dd=v;if(S.op==='drill'){abortProg();tailHome();log(`換鑽頭：Ø${v} mm`,'info');}updVals();updReadouts();};
+  $('#rgDp').oninput=e=>{S.dp=+e.target.value;updVals();updReadouts();};
+  $('#selCh').onchange=e=>{S.ch=+e.target.value;updVals();updReadouts();};
   $('#rgA').oninput=e=>{S.a=+e.target.value;updVals();updReadouts();};
   $('#rgT').oninput=e=>{if(S.running){e.target.value=S.taper;return;}S.taper=+e.target.value;S.cu=0;S.gap.c=0;updVals();updReadouts();};
   $('#jogZ').onclick=e=>{const b=e.target.closest('button');if(b)jog(0,+b.dataset.z);};
@@ -165,6 +178,9 @@ export function jog(dx,dz){
   if(S.running){msg('自動加工中，請先暫停才能轉動手輪。','warn');return;}
   if(dz&&S.halfNut){msg('半螺帽嚙合中，縱向手輪轉不動。請先脫開半螺帽。','warn');dz=0;if(!dx)return;}
   if(S.prog){abortProg();}
+  if(isTailOp()){   // 鑽孔：只有尾座套筒（Z）能動，鑽尖不超過縮回位置 S.qh
+    if(dx&&!dz){msg('鑽孔時鑽頭在主軸中心線上，橫向不能動；請轉尾座手輪進給。','info');return;}
+    if(dz)moveTool(0,Math.min(S.qh,Math.max(-5,S.tz+dz)));return;}
   const bx=blMove('x',dx),bz=blMove('z',dz);
   let nx=S.tx+bx.mv,nz=S.tz+bz.mv;
   nz=clamp(nz,-5,ST.L0+150);nx=clamp(nx,toolType()==='bore'?0.4:-1,ST.R0+70);
@@ -175,6 +191,7 @@ export function jog(dx,dz){
 /* 小刀台手輪：d>0 為進刀（順時針），單位 mm（沿小刀台方向） */
 export function jogC(d){
   if(S.running){msg('自動加工中，請先暫停才能轉動手輪。','warn');return;}
+  if(isTailOp()){msg('鑽孔時用尾座手輪進給，小刀台不動。','info');return;}
   if(S.prog){abortProg();}
   const cd=compDir(),b=blMove('c',d),mv=clamp(S.cu+b.mv,-60,90)-S.cu;
   const ox=S.tx,oz=S.tz;

@@ -13,6 +13,7 @@ import {moveTool} from './motion.js';
 import {log,msg} from '../ui/notify.js';
 import {syncManualUI,updStart} from '../ui/controls.js';
 import {demoNext,demoUI} from '../features/demo.js';
+import {QUILL,ctrDepth,drillTip,isTailOp,peckPath,tailTool} from './tailstock.js';
 /* ---------- 自動切削程序 ---------- */
 export function abortProg(){S.prog=null;S.running=false;S.halfNut=S.hnWait=false;updStart();if(S.demo){S.demo=null;demoUI();}}
 export function stopFeeds(){S.autoFeed=0;abortProg();syncManualUI();}
@@ -25,7 +26,9 @@ function buildProgram(){
   const RP=(x,z,comp=false)=>segs.push({x,z,v:rap,feed:false,comp});
   const A=fn=>segs.push({act:fn});
   if((S.op==='face'||S.op==='part'||S.op==='bore')&&S.tail) return `${OPS[S.op].name}前請先退開尾座（關閉「尾座頂心」）。`;
-  if(T!=='bore'){
+  if(isTailOp()){
+    if(S.tz<e+3) RP(0,e+3);   // 鑽頭在孔內：先退出孔外
+  }else if(T!=='bore'){
     if(S.tz<e+1 && S.tx<Rall+3) RP(Math.max(S.tx,Rall+3),S.tz);
   }else if(S.tz<e+1){ RP(Math.min(S.tx,minRiIn(S.tz,e)-0.6),S.tz); RP(Math.min(S.tx,minRiIn(S.tz,e)-0.6),e+5); }
   let info={};
@@ -43,8 +46,23 @@ function buildProgram(){
       RP(cr+3,e+3);RP(cr+3,zf);F(minRiIn(zf,e)>0?minRiIn(zf,e)-0.5:-0.2,zf);RP(S.tx<0?0:0,e+3);
       segs[segs.length-1].x=Math.max(0,minRiIn(zf,e)-0.5);RP(cr+3,e+3);
       info={D:2*cr,a,len:cr};break;}
+    case 'center':{
+      const dep=ctrDepth(5);RP(0,e+3);F(0,e-dep);RP(0,S.qh);   // 中心孔口徑 Ø5
+      info={D:tailTool().D,a:tailTool().D/2,len:dep};break;}
+    case 'drill':{
+      const tip=drillTip(S.dd),zt=e-S.dp-tip,t=tailTool();
+      if(zt<2) return `鑽孔深度 ${S.dp} mm（加鑽尖 ${tip.toFixed(1)} mm）超過工件伸出長度，鑽頭會撞到夾頭。`;
+      if(S.dp+tip>t.len-2) return `Ø${S.dd} 鑽頭的排屑槽長約 ${t.len.toFixed(0)} mm，鑽不到 ${S.dp} mm 深。`;
+      if(S.qh-zt>QUILL) return `鑽孔深度超過尾座套筒行程（${QUILL} mm）。`;
+      peckPath(F,RP,e,zt,2*S.dd,S.qh);   // 每次鑽 2D 就退出孔外排屑
+      info={D:S.dd,a:S.dd/2,len:S.dp+tip};break;}
+    case 'chamfer':{
+      const R=maxRin(e-6,e),C=S.ch;
+      if(C>R-minRiIn(e-6,e)-1) return '倒角太大，端面剩下的壁厚不夠。';
+      RP(R+3,e+3);RP(R+3,e);F(R-C,e);RP(R+3,e);RP(R+3,e+3);
+      info={D:2*R,a:C,len:C};break;}
     case 'bore':{
-      if(minRiIn(0,e)<=0){predrill(false);}
+      if(!(ST.ri[Math.round(e/ST.dz)]>0)){predrill(false);}   // 端面還沒有孔才預鑽
       const len=Math.min(0.6*ST.L0,e-4),zE=e-len,cri=maxRiIn(zE,e),tx=cri+S.a;
       if(tx>minRin(zE,e)-2) return '孔壁太薄（壁厚小於 2 mm），請減少切削深度或重新裝夾。';
       RP(Math.max(0.6,cri-1),e+4);F(tx,e+4,fast,false);F(tx,zE);RP(tx-0.8,zE);RP(tx-0.8,e+5);RP(Math.max(0.6,tx-1.5),e+12);
@@ -100,7 +118,8 @@ function finishProgram(){
   S.running=false;S.prog=null;S.halfNut=S.hnWait=false;S.passes++;updStart();
   const e=endZ(),R=maxR();
   const tail={turn:`外徑現為 Ø${(2*maxRin(e-5,e)).toFixed(2)} mm`,face:`全長現為 ${e.toFixed(2)} mm`,bore:`內徑現為 Ø${(2*maxRiIn(e-5,e)).toFixed(2)} mm`,
-    thread:`M${(S.info?S.info.D:2*R).toFixed(0)}×${S.pitch} 螺紋完成`,taper:`錐度小端 Ø${(2*minRin(e-1,e)).toFixed(2)} mm`,knurl:'壓花完成',part:'切斷完成'}[S.op];
+    thread:`M${(S.info?S.info.D:2*R).toFixed(0)}×${S.pitch} 螺紋完成`,taper:`錐度小端 Ø${(2*minRin(e-1,e)).toFixed(2)} mm`,knurl:'壓花完成',part:'切斷完成',
+    center:'中心孔完成',drill:`Ø${S.dd} 孔深 ${S.dp} mm（全徑）`,chamfer:`倒角 C${S.ch} 完成`}[S.op];
   log(`第 ${S.passes} 刀完成（${OPS[S.op].name}）：${tail}`,'ok');
   msg(`${OPS[S.op].name}完成：${tail}。可再按「開始切削」車下一刀，或停車後量測。`,'ok');
 }

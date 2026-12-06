@@ -17,6 +17,7 @@ import {msg} from '../ui/notify.js';
 import {estop,jog,jogC,measure,setOp,setSpindle,syncManualUI} from '../ui/controls.js';
 import {DROBTN,droKey} from '../ui/dro.js';
 import {clunk,wheelTick} from '../audio/audio.js';
+import {TW,isTailOp} from '../sim/tailstock.js';
 /* ---------- 直接操作：滑鼠點擊與拖曳 ---------- */
 const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();
 let HOVER=null,DRAG=null,LASTHIT=null;
@@ -37,14 +38,19 @@ function setHover(o){
 }
 function wheelCenterScreen(o){const v=new THREE.Vector3();o.getWorldPosition(v);v.project(R3.cam);const r=R3.renderer.domElement.getBoundingClientRect();return [(v.x+1)/2*r.width+r.left,(1-v.y)/2*r.height+r.top];}
 function wheelSign(o){const v=new THREE.Vector3();o.getWorldPosition(v);
-  if(o.userData.ia&&o.userData.ia.id==='cmw'){const n=new THREE.Vector3(0,0,1).transformDirection(o.matrixWorld);return R3.cam.position.clone().sub(v).dot(n)>=0?1:-1;}
+  if(o.userData.ia&&(o.userData.ia.id==='cmw'||o.userData.ia.id==='tw')){const n=new THREE.Vector3(0,0,1).transformDirection(o.matrixWorld);return R3.cam.position.clone().sub(v).dot(n)>=0?1:-1;}
   return R3.cam.position.z>=v.z?1:-1;}
 export function turnWheel(id,dAng){ // dAng>0：順時針（由操作者看）
   setTimeout(wheelTick,0);
   if(id==='aw') jog(0,dAng/(2*PI)*25);
   else if(id==='cw') jog(-dAng/(2*PI)*2.5*(toolType()==='bore'?-1:1),0);
   else if(id==='cmw') jogC(dAng/(2*PI)*2.5);
+  else if(id==='tw') twJog(-dAng/(2*PI)*TW);
 }
+const WHEELS=['aw','cw','cmw','tw'];
+const tailHint=()=>msg('鑽孔時往復台停在一旁：請轉尾座手輪（或操作台的「尾座手輪」）進給鑽頭。','info');
+/* 尾座手輪：只有中心孔／鑽孔時才帶動鑽頭 */
+function twJog(dz){if(!isTailOp()){msg('尾座手輪轉動套筒：先在尾座選擇中心鑽或鑽頭，才能鑽孔。','info');return;}jog(0,dz);}
 export function bindPointer(cv){
   const tip=$('#tip');
   cv.addEventListener('pointerdown',e=>{
@@ -53,7 +59,8 @@ export function bindPointer(cv){
     if(!o){R3.ctl&&(R3.ctl.enabled=!S.viewLock);return;}
     R3.ctl.enabled=false;
     const id=o.userData.ia.id;
-    if(id==='aw'||id==='cw'||id==='cmw'){const [cx,cy]=wheelCenterScreen(o);DRAG={id,o,cx,cy,a:Math.atan2(e.clientY-cy,e.clientX-cx),sign:wheelSign(o)};cv.setPointerCapture(e.pointerId);}
+    if(id==='aw'&&isTailOp()){tailHint();return;}
+    if(WHEELS.includes(id)){const [cx,cy]=wheelCenterScreen(o);DRAG={id,o,cx,cy,a:Math.atan2(e.clientY-cy,e.clientX-cx),sign:wheelSign(o)};cv.setPointerCapture(e.pointerId);}
     else {DRAG={id,click:true,x:e.clientX,y:e.clientY,o,uv:LASTHIT&&LASTHIT.uv?LASTHIT.uv.clone():null};}
   });
   cv.addEventListener('pointermove',e=>{
@@ -61,7 +68,7 @@ export function bindPointer(cv){
     if(DRAG)return;
     const o=pickIA(e);setHover(o);
     if(R3.ctl)R3.ctl.enabled=!o&&!S.viewLock;
-    if(o){cv.style.cursor=(o.userData.ia.id==='aw'||o.userData.ia.id==='cw'||o.userData.ia.id==='cmw')?'grab':'pointer';const r=R3.stage.getBoundingClientRect();
+    if(o){cv.style.cursor=WHEELS.includes(o.userData.ia.id)?'grab':'pointer';const r=R3.stage.getBoundingClientRect();
       tip.innerHTML=`<b>${o.userData.ia.name}</b><br>${o.userData.ia.hint}`;tip.style.display='block';
       tip.style.left=Math.min(e.clientX-r.left+14,r.width-270)+'px';tip.style.top=(e.clientY-r.top+16)+'px';}
     else{cv.style.cursor='default';tip.style.display='none';}
@@ -77,10 +84,12 @@ export function bindPointer(cv){
   cv.addEventListener('pointerleave',()=>{setHover(null);tip.style.display='none';});
   cv.addEventListener('wheel',e=>{
     if(!HOVER)return;const id=HOVER.userData.ia.id;
-    if(id!=='aw'&&id!=='cw'&&id!=='cmw')return;
+    if(!WHEELS.includes(id))return;
     e.preventDefault();e.stopPropagation();
     const step=(e.shiftKey?10:1)*(e.deltaY>0?1:-1)*wheelSign(HOVER);
-    if(id==='aw') jog(0,step*0.5); else if(id==='cmw') jogC(step*0.025); else jog(-step*0.025*(toolType()==='bore'?-1:1),0);
+    if(id==='aw'&&isTailOp()) tailHint();
+    else if(id==='tw') twJog(-step*0.25);
+    else if(id==='aw') jog(0,step*0.5); else if(id==='cmw') jogC(step*0.025); else jog(-step*0.025*(toolType()==='bore'?-1:1),0);
   },{passive:false,capture:true});
 }
 export function popMenu(e,title,items){
@@ -104,13 +113,16 @@ function clickPart(id,e,uv){
     case 'coolSw':case 'nozzle':$('#bCool').click();break;
     case 'lamp':case 'lampSw':$('#bLight').click();break;
     case 'elec':msg('電氣箱：點上面的旋鈕操作總電源、切削液與工作燈。','info');break;
-    case 'tail':$('#bTail').click();break;
+    case 'tail':popMenu(e,'尾座',[
+      {t:S.tail?'活頂心｜退開':'活頂心｜頂上工件',on:S.tail,f:()=>$('#bTail').click()},
+      {t:'中心鑽｜鑽中心孔',on:S.op==='center',f:()=>setOp('center')},
+      {t:'鑽頭｜鑽孔',on:S.op==='drill',f:()=>setOp('drill')}]);break;
     case 'sp':popMenu(e,'主軸操作桿',[{t:'▲ 正轉',on:S.spindle===1,f:()=>setSpindle(1)},{t:'■ 停止',on:S.spindle===0,f:()=>setSpindle(0)},{t:'▼ 反轉',on:S.spindle===-1,f:()=>setSpindle(-1)}]);break;
     case 'af':popMenu(e,'自動進給桿',[{t:'停（空檔）',on:S.autoFeed===0,f:()=>setAutoFeed(0)},{t:'縱向進給 ← 往主軸頭',on:S.autoFeed===1,f:()=>setAutoFeed(1)},{t:'橫向進給 往中心',on:S.autoFeed===2,f:()=>setAutoFeed(2)}]);break;
     case 'hn':setHalfNut(!S.halfNut);break;
     case 'speed':popMenu(e,'主軸轉速（變速桿）',SPEEDS.map(v=>({t:`${v} rpm`,on:v===S.N,f:()=>{const sel=$('#selN');sel.value=v;sel.dispatchEvent(new Event('change'));}})));break;
     case 'feed':popMenu(e,S.op==='thread'?'螺距（進給箱）':'進給量（進給箱）',S.op==='thread'?PITCHES.map(v=>({t:`P ${v} mm`,on:v===S.pitch,f:()=>{const s=$('#selP');s.value=v;s.dispatchEvent(new Event('change'));}})):FEEDS.map(v=>({t:`${v.toFixed(2)} mm/rev`,on:v===S.f,f:()=>{const s=$('#selF');s.value=v;s.dispatchEvent(new Event('change'));}})));break;
-    case 'post':popMenu(e,'換刀（四方刀座）',Object.entries(OPS).map(([k,o])=>({t:`${o.tn}｜${o.name}`,on:k===S.op,f:()=>setOp(k)})));break;
+    case 'post':popMenu(e,'換刀（四方刀座）',Object.entries(OPS).filter(([k,o])=>o.tool!=='center'&&o.tool!=='drill').map(([k,o])=>({t:`${o.tn}｜${o.name}`,on:k===S.op,f:()=>setOp(k)})));break;
     case 'comp':msg(`複式刀座目前偏轉 ${compAngle()}°${S.op==='thread'?'（單側進刀）':S.op==='taper'?'':'（平行床軌）'}。轉動小刀台手輪可讓刀尖沿此方向移動。${S.op==='taper'?'可在右側調整偏轉角 α。':''}`,'info');break;
     case 'chuck':popMenu(e,'三爪夾頭',[{t:'重新裝夾新料',f:()=>$('#bNew').click()},{t:'游標卡尺量測工件',f:measure}]);break;
     case 'work':measure();break;
@@ -120,6 +132,7 @@ function clickPart(id,e,uv){
 export function setAutoFeed(v){
   clunk();
   if(v&&S.running){msg('自動加工中。','warn');return;}
+  if(v&&isTailOp()){msg('鑽孔時用尾座手輪進給，自動進給不帶動尾座。','warn');return;}
   if(v&&(S.halfNut||S.hnWait)){msg('半螺帽嚙合中，不可同時接合自動進給（互鎖）。','danger');return;}
   if(v&&!spinning()){msg('主軸沒有旋轉，自動進給不會動作。請先啟動主軸。','warn');}
   S.autoFeed=v;syncManualUI();
@@ -127,6 +140,7 @@ export function setAutoFeed(v){
 export function setHalfNut(v){
   clunk();
   if(S.running){msg('自動加工中。','warn');return;}
+  if(v&&isTailOp()){msg('鑽孔時不使用半螺帽。','warn');return;}
   if(v&&S.autoFeed){msg('自動進給接合中，不可同時嚙合半螺帽（互鎖）。','danger');return;}
   if(!v){S.halfNut=S.hnWait=false;syncManualUI();return;}
   if(S.halfNut)return;

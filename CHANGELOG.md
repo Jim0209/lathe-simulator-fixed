@@ -8,10 +8,18 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [未發布 Unreleased]
 
 ### 新增 Added
-- 面板新增「任務」分頁：7 個加工任務（入門、基礎、進階），每題有工程圖、尺寸公差與操作提示，「放大圖 A」以藍色虛線顯示目標輪廓。開始任務會換上指定材料。
-  New "Tasks" tab in the panel: 7 machining tasks (beginner, basic, advanced), each with a drawing, tolerances and tips; Detail A shows the target profile as a blue dashed line. Starting a task clamps the specified stock.
-- 交件評分：停車後依外徑、內徑、肩部位置、全長（切斷後的成品）、錐角、螺紋牙深、壓花範圍、表面粗糙度給分，超出公差 2 倍內給一半；撞刀、亂牙、吃刀過深、扳手未取下等危險操作每次扣 5 分（最多 30 分），並列出改進建議。各任務最佳成績保存在瀏覽器。
-  Grading: after stopping the spindle, points are given for outside and bore diameters, shoulder positions, overall length (of the parted-off piece), taper angle, thread depth, knurl coverage and surface roughness, with half points within twice the tolerance. Each unsafe action (crash, split thread, cut too deep, chuck key left in, …) costs 5 points (30 at most), and the result lists what to improve. The best score for each task is saved in the browser.
+- 面板新增「任務」分頁：8 個加工任務（入門、基礎、進階），每題有工程圖、尺寸公差與操作提示，「放大圖 A」以藍色虛線顯示目標輪廓。開始任務會換上指定材料。
+  New "Tasks" tab in the panel: 8 machining tasks (beginner, basic, advanced), each with a drawing, tolerances and tips; Detail A shows the target profile as a blue dashed line. Starting a task clamps the specified stock.
+- 交件評分：停車後依外徑、內徑、孔深、肩部位置、全長（切斷後的成品）、錐角、螺紋牙深、壓花範圍、倒角、表面粗糙度給分，超出公差 2 倍內給一半；撞刀、亂牙、吃刀過深、扳手未取下等危險操作每次扣 5 分（最多 30 分），並列出改進建議。各任務最佳成績保存在瀏覽器。
+  Grading: after stopping the spindle, points are given for outside and bore diameters, hole depth, shoulder positions, overall length (of the parted-off piece), taper angle, thread depth, knurl coverage, chamfer and surface roughness, with half points within twice the tolerance. Each unsafe action (crash, split thread, cut too deep, chuck key left in, …) costs 5 points (30 at most), and the result lists what to improve. The best score for each task is saved in the browser.
+- **尾座鑽孔**：「加工方式」新增中心孔與鑽孔，尾座換上 A 型中心鑽或 Ø3～Ø20 HSS 麻花鑽頭，轉尾座手輪推動套筒進給（行程 120 mm），也可設定鑽孔深度後自動鑽孔。沒有先鑽中心孔，鑽頭會在端面滑動偏擺，把孔鑽歪、鑽大；手動鑽孔每 2～3 倍直徑要把鑽頭退出孔外排屑（啄鑽），否則切屑塞住排屑槽，自動鑽孔會自己啄鑽。中心鑽鑽太深、鑽頭撞到夾頭、套筒伸到極限都會警告；大鑽頭建議先鑽導孔。
+  **Tailstock drilling**: the operation list gains center drilling and drilling. The tailstock takes a type A center drill or a Ø3–Ø20 HSS twist drill, fed by turning the tailstock handwheel (120 mm quill travel), or drilled automatically to a set depth. Without a center hole the drill walks on the face and drills an oversize, off-center hole; when drilling by hand the drill must be pulled clear to clear chips every 2–3 diameters (peck drilling) or the flutes clog, and automatic drilling pecks by itself. Center drilling too deep, hitting the chuck and running out of quill travel give warnings; a pilot hole is recommended for large drills.
+- **90° 倒角車刀**：「加工方式」新增倒角，選 C0.5～C3，在端面外緣車出 45° 倒角，也可手動車。
+  **90° chamfering tool**: the operation list gains chamfering (C0.5–C3), which cuts a 45° chamfer on the outer edge of the face, automatically or by hand.
+- 新增任務「鑽孔與倒角」（鋁合金 Ø30 × 60）：中心孔、Ø10 鑽孔深 25 mm、C1 倒角，評分包含孔徑、全徑孔深與倒角；沒先鑽中心孔把孔鑽大時會提示。
+  New task "Drilling and chamfering" (aluminium Ø30 × 60): center hole, Ø10 hole 25 mm deep and a C1 chamfer, graded on hole diameter, full-diameter depth and chamfer, with a hint when skipping the center hole made the hole oversize.
+- DEMO「軸套」與「V 型皮帶輪」改成實際用尾座鑽孔：中心孔 → 導孔 → 鑽孔（啄鑽排屑），再搪孔。
+  The "Bushing" and "V-belt pulley" DEMOs now really drill from the tailstock (center hole, pilot hole, then the full drill with pecking) before boring.
 - 工件每一段會記錄最後一刀留下的理論表面粗糙度，切削速度低於建議值的 30% 時粗糙度變差。
   Each section of the workpiece now records the theoretical roughness left by the last cut; cutting below 30% of the recommended speed makes it rougher.
 
@@ -22,6 +30,8 @@ All notable changes to this project are documented here. The format follows [Kee
   English is the default language; Traditional or Simplified Chinese is picked from the browser language. Translations are now applied before three.js loads, so English users no longer see the Chinese UI flash first.
 - 新增 `tests/smoke_test.py`：用瀏覽器檢查五種語系的載入、語言選擇、3D 畫面、英文介面是否有漏翻，以及任務評分與 DEMO。
   Added `tests/smoke_test.py`, a browser test that checks loading, language selection, the 3D view and leftover Chinese in the English UI for five browser languages, and runs a task grading and a DEMO.
+- 換搪孔刀時，只在端面還沒有孔的情況下才自動預鑽；已用尾座鑽好的孔會保留。
+  Switching to the boring bar only pre-drills when the face has no hole yet, so a hole drilled from the tailstock is kept.
 - 面板分頁按鈕稍微縮窄，英文介面的關閉鈕不再貼到右緣。
   Panel tab buttons are slightly narrower so the close button no longer touches the right edge in English.
 

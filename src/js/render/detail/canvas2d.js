@@ -10,6 +10,7 @@ import {S} from '../../sim/state.js';
 import {ST,barLen,endZ,toolType} from '../../sim/workpiece.js';
 import {frac} from '../../sim/thread-dial.js';
 import {boreBarD} from '../../sim/geometry.js';
+import {tailTool} from '../../sim/tailstock.js';
 /* ---------- 繪圖 ---------- */
 export const cvD=$('#cvD');
 export function fit(c,aspect){
@@ -43,6 +44,21 @@ export function drawTool(ctx,T,front){
     if(!front){ctx.restore();return;}
     rect(ctx,-1.5,-40,1.5,0,'#cfd5d9','#3b454b',px(.8));rect(ctx,-1.5,-80,16,-40,'#5b656b','#20282c',px(1));
     if(S.toolMat==='carb') rect(ctx,-1.5,-4,1.5,0,ins);
+  }else if(TT==='chamfer'){
+    if(!front){ctx.restore();return;}
+    rect(ctx,-8,-75,8,-12,'#5b656b','#20282c',px(1));
+    poly(ctx,[[0,0],[6,-6],[6,-12],[-6,-12],[-6,-6]],ins,'#5a4510',px(1));
+  }else if(TT==='center'||TT==='drill'){   // 尾座：鑽尖在 (tz, 0)，往 +z 是鑽頭本體、柄與鑽夾頭
+    const t=tailTool(),up=[];
+    if(!front){ctx.globalAlpha=0.55;ctx.setLineDash([px(4),px(3)]);}
+    for(let k=0;k<=40;k++){const s=t.len*k/40;up.push([s,t.rad(s)]);}
+    poly(ctx,[...up,...up.slice().reverse().map(([s,r])=>[s,-r])],'#dfe4e8','#3b454b',px(1));
+    if(TT==='drill'){ctx.strokeStyle='rgba(60,70,78,.55)';ctx.lineWidth=px(.8);ctx.beginPath();   // 排屑槽
+      const r=t.D/2,p=Math.max(4,t.D*1.7);for(let s=t.tip;s<t.len-p/2;s+=p/2){ctx.moveTo(s,-r);ctx.lineTo(s+p/2,r);}ctx.stroke();}
+    const rs=Math.min(t.D/2,t.rad(t.len)),c0=t.len+t.sk;
+    if(t.sk>0)rect(ctx,t.len,-rs,c0,rs,'#cfd5d9','#3b454b',px(.8));
+    poly(ctx,[[c0,-12],[c0+12,-18],[t.TL,-18],[t.TL,18],[c0+12,18],[c0,12]],'#5b656b','#20282c',px(1));
+    ctx.setLineDash([]);ctx.globalAlpha=1;
   }else if(TT==='thread'){
     if(!front){ctx.restore();return;}
     rect(ctx,-6,-75,10,-12,'#5b656b','#20282c',px(1));

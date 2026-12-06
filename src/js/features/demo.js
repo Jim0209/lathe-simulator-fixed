@@ -4,9 +4,9 @@
  */
 import {$,$$} from '../core/dom.js';
 import {PI} from '../core/math.js';
-import {MAT,OPS,SPEEDS} from '../data/catalog.js';
+import {FEEDS,MAT,OPS,SPEEDS} from '../data/catalog.js';
 import {S} from '../sim/state.js';
-import {ST,endZ,maxR,maxRiIn,maxRin,newStock,predrill} from '../sim/workpiece.js';
+import {ST,endZ,homeTool,maxR,maxRiIn,maxRin,newStock} from '../sim/workpiece.js';
 import {autoNut} from '../sim/thread-dial.js';
 import {abortProg} from '../sim/programs.js';
 import {R3} from '../render/three/machine.js';
@@ -17,6 +17,7 @@ import {opgrid,syncManualUI,updStart,updToolbar} from '../ui/controls.js';
 import {syncCondUI} from '../ui/dialogs.js';
 import {TASK,setTask,taskUI} from './tasks.js';
 import {focusStage} from '../ui/mobile.js';
+import {ctrDepth,drillTip,isTailOp,peckPath} from '../sim/tailstock.js';
 /* ---------- DEMO 示範加工 ---------- */
 export function rAt(pts,d){if(d<=pts[0][0])return pts[0][1];for(let i=1;i<pts.length;i++){const [d1,r1]=pts[i],[d0,r0]=pts[i-1];if(d<=d1)return d1===d0?r1:r0+(r1-r0)*(d-d0)/(d1-d0);}return pts[pts.length-1][1];}
 function pawnR(d){
@@ -38,13 +39,14 @@ export const DEMOS=[
     prof:[[0,0.6],[11.3,7],[13,7],[13.01,9],[55,11],[55.01,13],[63,13],[63.01,15.5]]},
   {id:'pawn',name:'西洋棋兵',sub:'黃銅：35° 仿形車刀',mat:'c3604',D:30,L:75,len:51,part:50,fn:pawnR,tool:'profile'},
   {id:'bush',name:'軸套',sub:'S45C：鑽孔、搪孔、外徑',mat:'s45c',D:40,L:80,len:43,part:38,
-    prof:[[0,17],[1,18],[42,18],[42.01,20.5]],drill:true,bore:{r:12,len:42}},
+    prof:[[0,17],[1,18],[42,18],[42.01,20.5]],drill:{D:16,pilot:8,dep:46},bore:{r:12,len:42}},
   {id:'pulley',name:'V 型皮帶輪',sub:'鑄鐵：搪孔＋兩道 V 槽',mat:'fc250',D:50,L:70,len:37,part:34,
-    prof:[[0,23],[1,24],[36,24],[36.01,25.5]],drill:true,bore:{r:11,len:38},vgroove:{r:17,at:[10,24]}},
+    prof:[[0,23],[1,24],[36,24],[36.01,25.5]],drill:{D:20,pilot:10,dep:40},bore:{r:11,len:38},vgroove:{r:17,at:[10,24]}},
   {id:'knob',name:'圓球把手',sub:'鋁合金：圓球＋頸部＋柄',mat:'al6061',D:30,L:80,len:57,part:55,fn:knobR,tool:'profile'},
   {id:'top',name:'陀螺',sub:'黃銅：握柄、圓盤、尖錐',mat:'c3604',D:30,L:70,len:37,part:35,fn:topR,tool:'profile'}
 ];
-function spdFor(vc){const D=2*Math.max(1,maxR());const n=1000*vc/(PI*D);let b=SPEEDS[0];for(const s of SPEEDS)if(s<=n)b=s;return b;}
+function spdFor(vc,D=2*Math.max(1,maxR())){const n=1000*vc/(PI*D);let b=SPEEDS[0];for(const s of SPEEDS)if(s<=n)b=s;return b;}
+function drillFeed(D){let b=FEEDS[0];for(const f of FEEDS)if(f<=0.015*D*1.3)b=f;return b;}
 function segKit(){const segs=[],fv=()=>S.f*S.N/60;
   const k={segs,F:(x,z,v=fv,feed=true)=>segs.push({x,z,v,feed}),RP:(x,z)=>segs.push({x,z,v:()=>30,feed:false}),A:fn=>segs.push({act:fn}),fast:()=>Math.max(3,fv()*4)};
   const e=endZ();if(S.tz<e+1&&S.tx<maxR()+3) k.RP(maxR()+3,S.tz);
@@ -54,8 +56,11 @@ function demoSteps(d){
   const st=[];
   st.push({t:'端面車削：車平端面 1 mm',op:'turn',set:()=>({N:spdFor(vc),f:0.15}),b:k=>{const e=endZ(),R=maxR();k.RP(R+3,e+3);k.RP(R+3,e-1);k.F(-0.2,e-1);k.RP(0,e+3);k.RP(R+3,e+3);}});
   const getE=()=>{if(S.demo.E==null)S.demo.E=endZ();return S.demo.E;};
-  if(d.drill){st.push({t:'尾座鑽孔：中心鑽定心後，用鑽頭鑽出貫穿孔',op:'turn',set:()=>({N:spdFor(vc*0.25),f:0.1}),b:k=>{
-    const E=getE(),out=maxR()+3;k.RP(out,E+40);k.A(()=>{predrill(false);ST.dirty=true;});k.RP(out,E+60);k.RP(out,E+3);}});}
+  if(d.drill){const dr=d.drill,vh=MAT[d.mat].vc.hss*0.9;   // 尾座：中心孔 → 導孔 → 鑽孔（HSS 鑽頭，啄鑽排屑）
+    st.push({t:'中心孔：尾座中心鑽在端面鑽出 60° 中心孔，讓鑽頭定心',op:'center',set:()=>({N:spdFor(vh,6.3),f:0.05}),b:k=>{
+      const E=getE();k.RP(0,E+3);k.F(0,E-ctrDepth(5));k.RP(0,S.qh);}});
+    for(const D of [dr.pilot,dr.D])st.push({t:D===dr.D?`鑽孔：Ø${D} 鑽頭擴孔到深 ${dr.dep} mm`:`導孔：Ø${D} 鑽頭啄鑽深 ${dr.dep} mm，每鑽 2D 退出排屑`,op:'drill',
+      set:()=>({N:spdFor(vh,D),f:drillFeed(D),dd:D,dp:dr.dep}),b:k=>{const E=getE();peckPath(k.F,k.RP,E,E-dr.dep-drillTip(D),2*D,S.qh);}});}
   if(d.bore){const bo=d.bore;st.push({t:`搪孔：搪孔刀分次擴孔至 Ø${bo.r*2}`,op:'bore',set:()=>({N:spdFor(vc),f:0.15}),b:k=>{
     const E=getE(),zE=E-bo.len,cri=maxRiIn(zE,E)||4;
     k.RP(Math.max(0.6,cri-1),E+12);
@@ -103,9 +108,10 @@ export function demoNext(){
     setTimeout(()=>{if(!R3||!R3.pieces.length)return;const m=R3.pieces[R3.pieces.length-1].mesh,p=m.position;R3.follow=false;R3.camMode='pan';
       $$('#camsel button').forEach(b=>b.classList.remove('on'));R3.cam.position.set(p.x+90,-140,p.z+300);R3.ctl.target.set(p.x+20,-395,p.z);R3.ctl.update();wake3D();},1700);
     return;}
-  const st=D.steps[D.i++];
-  if(st.op!==S.op){S.op=st.op;opgrid();}
+  const st=D.steps[D.i++],wasTail=isTailOp();
   Object.assign(S,st.set());syncCondUI();
+  if(st.op!==S.op){S.op=st.op;opgrid();}
+  if(wasTail||isTailOp())homeTool();   // 換上／卸下尾座的中心鑽、鑽頭
   const k=segKit();st.b(k);
   S.prog={segs:k.segs,i:0,info:{}};S.running=true;updStart();
   msg(`DEMO「${D.d.name}」步驟 ${D.i}/${D.steps.length}：${st.t}（${S.N} rpm）`,'info');

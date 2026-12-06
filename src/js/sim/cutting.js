@@ -8,6 +8,7 @@ import {MAT} from '../data/catalog.js';
 import {S} from './state.js';
 import {ST,toolType} from './workpiece.js';
 import {crossMsg,psiDiff} from './thread-dial.js';
+import {tailTool} from './tailstock.js';
 /* ---------- 刀具與材料交互 ---------- */
 export function applyTool(tx,tz,dry){
   const st=ST,dz=st.dz,n=st.n,r=st.r,ri=st.ri;let rem=0,crash=null;
@@ -24,6 +25,16 @@ export function applyTool(tx,tz,dry){
     for(let i=i0;i<=i1;i++){ if(r[i]<=0)continue; const q=i*dz-tz, lim=Math.max(0,tx+(q<0?-q*20:q*1.28));
       if(r[i]<=lim+1e-4) continue; const thr=lim<=ri[i]+0.05, d=thr?r[i]-ri[i]:r[i]-lim; rem+=d*dz;
       if(!dry){ if(thr){r[i]=0;ri[i]=0;} else r[i]=lim; st.cut[i]=1; st.ra[i]=ra; st.th[i]=Math.max(0,st.th[i]-d); st.th2[i]=Math.max(0,st.th2[i]-d); st.kn[i]=0; } }
+  }else if(T==='chamfer'){   // 90° V 刀：刀尖兩側各 45°
+    const [i0,i1]=rng(tz-6,tz+6);
+    for(let i=i0;i<=i1;i++){ if(r[i]<=0)continue; const lim=Math.max(0,tx+Math.abs(i*dz-tz));
+      if(r[i]<=lim+1e-4) continue; const thr=lim<=ri[i]+0.05, d=thr?r[i]-ri[i]:r[i]-lim; rem+=d*dz;
+      if(!dry){ if(thr){r[i]=0;ri[i]=0;} else r[i]=lim; st.cut[i]=1; st.ra[i]=ra; st.th[i]=Math.max(0,st.th[i]-d); st.th2[i]=Math.max(0,st.th2[i]-d); st.kn[i]=0; } }
+  }else if(T==='center'||T==='drill'){   // 尾座鑽孔：tz 是鑽尖，刀具外形由 tailTool().rad 決定
+    const t=tailTool(),[i0,i1]=rng(tz,tz+t.len);
+    for(let i=i0;i<=i1;i++){ if(r[i]<=0)continue; const rad=t.rad(i*dz-tz); if(rad<=ri[i]+1e-4)continue;
+      if(rad>=r[i]-0.3){ rem+=(r[i]-ri[i])*dz; if(!dry){r[i]=0;ri[i]=0;} }
+      else { rem+=(rad-ri[i])*dz; if(!dry){ri[i]=rad;st.cutIn[i]=1;} } }
   }else if(T==='bore'){
     const [i0,i1]=rng(tz,n*dz);
     for(let i=i0;i<=i1;i++){ if(r[i]<=0||tx<=ri[i]+1e-4) continue;
@@ -51,13 +62,13 @@ export function applyTool(tx,tz,dry){
 }
 /* 理論粗糙度 Ra = f²／(32r)；切削速度太低（積屑刃）時表面再粗 1.5 倍 */
 function raNow(T,tx){
-  const vc=PI*2*Math.max(tx,1)*S.N/1000,rn=(T==='part'||T==='thread')?0.4:S.nose;
+  const vc=PI*2*Math.max(tx,1)*S.N/1000,rn=(T==='part'||T==='thread'||T==='chamfer')?0.4:S.nose;
   let ra=S.f*S.f/(32*rn)*1000;if(vc<0.3*MAT[S.mat].vc[S.toolMat])ra*=1.5;return ra;
 }
 export function obstacle(tx,tz){
   const T=toolType();
   if(tz<1.2 && (T==='bore' || tx<ST.R0+24)) return '車刀撞到夾爪！縱向移動已停止。';
-  if(S.tail && T!=='bore'){ const zr=tz+(T==='turn'?12:2); const L0=ST.L0;
+  if(S.tail && T!=='bore'){ const zr=tz+(T==='turn'?12:T==='chamfer'?6:2); const L0=ST.L0;
     if(zr>L0){ const z=Math.min(zr,L0+40); const cr=z<L0+10?(z-L0)*0.9:15; if(tx<cr) return '車刀撞到尾座活頂心！'; } }
   return null;
 }

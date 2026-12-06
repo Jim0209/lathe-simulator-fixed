@@ -7,7 +7,8 @@ export const S={rpm:0,remAcc:0,cutRate:0,dro:{x0:0,z0:0,inc:false,diam:true,inch
   op:'turn',mat:'s45c',toolMat:'carb',N:450,f:0.2,a:2,D:50,L:100,nose:0.8,pitch:1.5,taper:5,sim:5,
   tx:0,tz:0,autoFeed:0,halfNut:false,prog:null,running:false,angle:0,cutTime:0,passes:0,
   chips:[],cool:[],falling:null,chipAcc:0,lastCut:0,view:'sim',info:null,
-  cu:0,blk:1,gap:{z:0,x:0,c:0},rev:0,ls:0,hnWait:false,hnA:0,hnPsi:0,blTip:0};
+  cu:0,blk:1,gap:{z:0,x:0,c:0},rev:0,ls:0,hnWait:false,hnA:0,hnPsi:0,blTip:0,
+  dd:10,dp:20,ch:1,park:{z:0,x:0},qh:0,tsz:0,dclr:0,dIn:false,walk:false};   // dd 鑽頭直徑、dp 鑽孔深度、ch 倒角 C；其餘見 tailstock.js
 /* 背隙（mm，滑台座標；x 為半徑值）、導螺桿螺距 */
 export const BL={z:0.15,x:0.05,c:0.04}, LS=6;
 export const blOf=ax=>BL[ax]*S.blk;

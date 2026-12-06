@@ -18,10 +18,12 @@ import {log,msg} from '../ui/notify.js';
 import {opgrid,syncManualUI,updStart,updToolbar} from '../ui/controls.js';
 import {confirmBox,openModal,syncCondUI} from '../ui/dialogs.js';
 import {demoUI,rAt} from './demo.js';
+import {drillTip} from '../sim/tailstock.js';
 export let TASK=null;   // 進行中的加工任務
 /* ---------- 加工任務與評分 ----------
    尺寸 d 一律從工件自由端（尾座側端面）量起，r 為半徑。od／id 的 lo、hi 是直徑公差（mm），p 是配分。
-   prof：圖面輪廓 [d, r]；holes：內孔 [d0, d1, r]；thread、knurl 只用來畫圖。 */
+   prof：圖面輪廓 [d, r]；holes：內孔 [d0, d1, r, 鑽尖]（第 4 欄 1 = 畫 118° 鑽尖錐）；thread、knurl 只用來畫圖。
+   f.adv：這一項沒拿滿分時的改進建議（取代 TASKADV 的通用說明）。 */
 const TASKS=[
   {id:'t1',lv:1,name:'外徑車削入門',sub:'鋁合金 Ø30 × 70：車一段外徑',mat:'al6061',D:30,L:70,
     prof:[[0,13],[40,13],[40,15],[60,15]],
@@ -40,6 +42,11 @@ const TASKS=[
     prof:[[0,13.25],[20,15],[50,15]],
     feats:[{t:'od',nm:'錐度小端',a:0,b:0,m:0,D:26.5,lo:-0.1,hi:0.1,p:30},{t:'taper',a:2,b:18,ang:5,tol:0.25,p:40},{t:'ra',a:1,b:19,max:1.6,p:30}],
     tips:['「加工方式」選錐度車削，複式刀座偏轉角 α 設 5°。','用橫向手輪定吃刀深度，再搖小刀台手輪（[ ]）沿錐角進給。','小端 Ø26.50 在端面量；大端會接到 Ø30 外徑，錐長約 20 mm。','tan α = (D − d)／(2ℓ) = (30 − 26.5)／40，α ≈ 5°。']},
+  {id:'t8',lv:2,name:'鑽孔與倒角',sub:'鋁合金 Ø30 × 60：中心孔、鑽孔、倒角',mat:'al6061',D:30,L:60,
+    prof:[[0,14],[1,15],[45,15]],holes:[[0,25,5,1]],
+    feats:[{t:'id',a:0,b:25,D:10,lo:0,hi:0.15,p:35,lx:14,adv:'內徑：先用中心鑽鑽中心孔，鑽頭才不會在端面上滑動偏擺、把孔鑽大。'},
+      {t:'depth',L:25,D:10,tol:0.5,p:30},{t:'chamfer',C:1,tol:0.3,p:35}],
+    tips:['先在尾座換中心鑽（點尾座，或「加工方式」選中心孔），在端面鑽出中心孔，鑽頭才不會偏擺。','換 Ø10 鑽頭，鑽孔深度設 25 mm 再按「自動車一刀」，會自動啄鑽排屑；手動時轉尾座手輪，每鑽 2～3 倍直徑就把鑽頭退出孔外排屑。','深 25 mm 是全徑深度，不含 118° 鑽尖（約 0.3D）。鋁合金用 HSS 鑽頭，轉速約 V = 80 m/min。','最後換 90° 倒角車刀，倒角選 C1，在端面外緣車出 1 × 45° 倒角。']},
   {id:'t5',lv:3,name:'螺桿 M20×2.5',sub:'中碳鋼 S45C Ø25 × 90：外徑＋外螺紋',mat:'s45c',D:25,L:90,
     prof:[[0,10],[40,10],[40,12.5],[60,12.5]],thread:{a:0,b:30,D:20,P:2.5},
     feats:[{t:'od',nm:'螺紋外徑',a:0,b:30,D:20,lo:-0.3,hi:-0.05,p:20,nolab:true},{t:'len',L:40,d1:20,d2:25,tol:0.3,p:15},{t:'thread',a:0,b:30,D:20,P:2.5,p:45},{t:'ra',a:34,b:40,max:3.2,p:20}],
@@ -47,7 +54,7 @@ const TASKS=[
   {id:'t6',lv:3,name:'軸套',sub:'鋁合金 Ø40 × 60：外徑＋搪孔',mat:'al6061',D:40,L:60,
     prof:[[0,19],[45,19],[45,20],[55,20]],holes:[[0,40,12],[40,55,8]],
     feats:[{t:'id',a:0,b:40,D:24,lo:0,hi:0.1,p:35,lx:12},{t:'od',a:0,b:45,D:38,lo:-0.05,hi:0.05,p:25,lx:32},{t:'len',L:45,d1:38,d2:40,tol:0.3,p:15},{t:'ra',a:0,b:45,max:0.8,p:25}],
-    tips:['先車外徑 Ø38、長 45 mm。外徑要求 Ra 0.8：精車用 0.1 mm/rev 以下或加大刀鼻半徑。','換搪孔刀時會先自動預鑽 Ø16 貫穿孔。','搪孔深 40 mm；內徑公差 0～+0.1，寧可小一點再慢慢擴。','搪孔時刀具往外退是「進刀」，方向和車外徑相反。']},
+    tips:['先車外徑 Ø38、長 45 mm。外徑要求 Ra 0.8：精車用 0.1 mm/rev 以下或加大刀鼻半徑。','換搪孔刀時，若端面還沒有孔，會先自動預鑽 Ø16 貫穿孔；也可以先用尾座中心鑽、鑽頭自己鑽孔。','搪孔深 40 mm；內徑公差 0～+0.1，寧可小一點再慢慢擴。','搪孔時刀具往外退是「進刀」，方向和車外徑相反。']},
   {id:'t7',lv:3,name:'壓花手柄',sub:'鋁合金 Ø30 × 90：外徑、壓花、溝槽',mat:'al6061',D:30,L:90,
     prof:[[0,14],[46,14],[46,11],[52,11],[52,14],[60,14],[60,15],[75,15]],knurl:[15,40,14],
     feats:[{t:'od',a:0,b:46,D:28,lo:-0.1,hi:0.1,p:20,lx:8},{t:'od',nm:'溝槽底徑',a:46,b:52,D:22,lo:-0.2,hi:0.2,p:20},{t:'knurl',a:15,b:40,p:30},
@@ -55,13 +62,15 @@ const TASKS=[
     tips:['先車外徑 Ø28、長 60 mm。','壓花輪寬 10 mm，DRO 的 Z 在壓花輪中心：從 Z −20 縱向進給到 Z −35，可壓出 15～40 mm。','壓花用低轉速（45～110 rpm）、大進給，壓入深度不超過 0.8 mm。','溝槽用切斷刀（寬 3 mm）切兩刀，刀中心在 Z −47.5 與 Z −50.5。']}
 ];
 const TASKLV=['','入門','基礎','進階'];
-const TASKFN={od:'外徑',id:'內徑',len:'肩部位置（自端面）',total:'全長',taper:'錐角 α',thread:'螺紋',knurl:'壓花範圍',ra:'表面粗糙度'};
+const TASKFN={od:'外徑',id:'內徑',len:'肩部位置（自端面）',total:'全長',taper:'錐角 α',thread:'螺紋',knurl:'壓花範圍',ra:'表面粗糙度',depth:'鑽孔深度（全徑）',chamfer:'倒角'};
 const TASKADV={od:'外徑：用 DRO 的 X 對尺寸，最後一刀前先停車量測，再用刻度補足。',id:'內徑：搪孔每刀少量擴孔，接近尺寸時停車量測。',
   len:'長度：接近肩部時改用手輪，看 DRO 的 Z 停刀。',total:'全長：切斷刀寬 3 mm，DRO 的 Z 是刀寬中心，要把半個刀寬算進去。',
   taper:'錐角：複式刀座偏轉角要設對，並且只用小刀台手輪進給。',thread:'螺紋：每刀都在牙標同一組刻線合半螺帽，進刀到牙深 0.6134P。',
-  knurl:'壓花：縱向進給要走完整段範圍，壓入深度要夠。',ra:'表面粗糙度：精車時降低進給量、加大刀鼻半徑，轉速不要太低。'};
+  knurl:'壓花：縱向進給要走完整段範圍，壓入深度要夠。',
+  depth:'鑽孔深度：設好鑽孔深度再自動鑽孔；手動時看放大圖 A 的「全徑深度」，鑽尖深度要再加上鑽尖長（約 0.3D）。',
+  chamfer:'倒角：換 90° 倒角車刀、選好 C 值，在端面自動車一刀；手動時刀尖對準端面，從外徑往內進 C 值。',ra:'表面粗糙度：精車時降低進給量、加大刀鼻半徑，轉速不要太低。'};
 /* 安全扣分：這些危險訊息代表操作錯誤（緊急停止本身不算） */
-const TASK_FAULT=/^(車刀撞到|搪孔刀撞到|壓花刀壓入過深|未開電源、主軸沒有轉動|主軸停止中，車刀碰到|吃刀量過大|亂牙！|危險！夾頭扳手|夾頭扳手還插在|主軸旋轉中不可|量測前必須先停止|接近夾爪)/;
+const TASK_FAULT=/^(車刀撞到|搪孔刀撞到|鑽頭撞到|中心鑽鑽太深|壓花刀壓入過深|未開電源、主軸沒有轉動|主軸停止中，車刀碰到|吃刀量過大|亂牙！|危險！夾頭扳手|夾頭扳手還插在|主軸旋轉中不可|量測前必須先停止|接近夾爪)/;
 export function taskFault(t){
   if(!TASK||!TASK_FAULT.test(t))return;
   const now=performance.now(),L=TASK.faults[TASK.faults.length-1];
@@ -78,13 +87,15 @@ function featReq(f){
     case 'taper':return `<span class="mono">${f.ang}° ±${f.tol}°</span>`;
     case 'thread':{const need=(0.9*0.6134*f.P).toFixed(2);return `<span class="mono">M${f.D}×${f.P}</span><small>牙深 ≥ ${need} mm，不可亂牙</small>`;}
     case 'knurl':return `<span class="mono">${f.a}～${f.b} mm</span>`;
+    case 'depth':return `<span class="mono">${f.L} ±${f.tol}</span><small>Ø${f.D} 全徑部分</small>`;
+    case 'chamfer':return `<span class="mono">C${f.C} ±${f.tol}</span>`;
     case 'ra':return `<span class="mono">Ra ≤ ${f.max} µm</span><small>${f.a}～${f.b} mm</small>`;
   }
 }
 /* 工程圖（SVG）：左邊接夾頭、右邊是自由端；長度尺寸都從端面標起 */
 function taskSVG(t){
   const R=t.D/2,Ls=t.prof[t.prof.length-1][0],W=360,mx=20,s=Math.min((W-2*mx)/Ls,150/t.D),xr=(W+Ls*s)/2;
-  const dims=t.feats.filter(f=>f.t==='len'||f.t==='total').sort((a,b)=>a.L-b.L);
+  const dims=t.feats.filter(f=>f.t==='len'||f.t==='total'||f.t==='depth').sort((a,b)=>a.L-b.L);
   const top=34,cy=top+R*s,bot=cy+R*s,H=Math.round(bot+16+dims.length*20);
   const X=d=>(xr-d*s).toFixed(1),Y=r=>(cy-r*s).toFixed(1),Yb=r=>(cy+r*s).toFixed(1);
   const rAtD=d=>{let r=t.prof[0][1];for(const [pd,pr] of t.prof){if(pd<=d+1e-9)r=pr;}return r;};
@@ -107,8 +118,10 @@ function taskSVG(t){
   if(t.thread){const th=t.thread,rm=th.D/2-0.6134*th.P;
     g+=`<g stroke="${INK}" stroke-width=".7"><line x1="${X(th.a)}" y1="${Y(rm)}" x2="${X(th.b)}" y2="${Y(rm)}"/><line x1="${X(th.a)}" y1="${Yb(rm)}" x2="${X(th.b)}" y2="${Yb(rm)}"/></g>`;
     g+=`<line x1="${X(th.b)}" y1="${Y(th.D/2)}" x2="${X(th.b)}" y2="${Yb(th.D/2)}" stroke="${INK}" stroke-width="1.3"/>`;}
-  if(t.holes)for(const [a,b,r] of t.holes)
-    g+=`<g stroke="${INK}" stroke-width=".8" stroke-dasharray="4 2.5"><line x1="${X(a)}" y1="${Y(r)}" x2="${X(b)}" y2="${Y(r)}"/><line x1="${X(a)}" y1="${Yb(r)}" x2="${X(b)}" y2="${Yb(r)}"/><line x1="${X(b)}" y1="${Y(r)}" x2="${X(b)}" y2="${Yb(r)}"/></g>`;
+  if(t.holes)for(const [a,b,r,cone] of t.holes){
+    g+=`<g stroke="${INK}" stroke-width=".8" stroke-dasharray="4 2.5"><line x1="${X(a)}" y1="${Y(r)}" x2="${X(b)}" y2="${Y(r)}"/><line x1="${X(a)}" y1="${Yb(r)}" x2="${X(b)}" y2="${Yb(r)}"/><line x1="${X(b)}" y1="${Y(r)}" x2="${X(b)}" y2="${Yb(r)}"/>`;
+    if(cone){const c=X(b+drillTip(2*r));g+=`<line x1="${X(b)}" y1="${Y(r)}" x2="${c}" y2="${cy.toFixed(1)}"/><line x1="${X(b)}" y1="${Yb(r)}" x2="${c}" y2="${cy.toFixed(1)}"/>`;}
+    g+=`</g>`;}
   // 中心線
   g+=`<line x1="${(xr-Ls*s-10).toFixed(1)}" y1="${cy.toFixed(1)}" x2="${(xr+10).toFixed(1)}" y2="${cy.toFixed(1)}" stroke="#c0392b" stroke-width=".7" stroke-dasharray="12 3 2 3"/>`;
   // 直徑尺寸（標在上方）
@@ -119,11 +132,12 @@ function taskSVG(t){
   for(const f of t.feats){
     if((f.t==='od'||f.t==='id')&&!f.nolab){const d=f.lx??(f.a+f.b)/2;lab(d,f.D/2,`Ø${f.D}`);}
     if(f.t==='thread'){lab((f.a+f.b)/2,f.D/2,`M${f.D}×${f.P}`);}
+    if(f.t==='chamfer'){const r=t.prof[1][1];g+=`<text x="${(+X(0)+3).toFixed(1)}" y="${(+Y(r)-3).toFixed(1)}" ${TX}>C${f.C}</text>`;}
     if(f.t==='taper'){const d=(f.a+f.b)/2;g+=`<text x="${X(d)}" y="${(+Y(rAtD(d))-5).toFixed(1)}" text-anchor="middle" ${TX}>${f.ang}°</text>`;}
   }
   // 長度尺寸（標在下方，從端面起算）
   dims.forEach((f,k)=>{const y=bot+16+k*20,x0=X(0),x1=X(f.L);
-    g+=`<g stroke="${INK}" stroke-width=".6"><line x1="${x0}" y1="${Yb(P[0][1])}" x2="${x0}" y2="${y+4}"/><line x1="${x1}" y1="${Yb(rAtD(f.L))}" x2="${x1}" y2="${y+4}"/></g>`;
+    g+=`<g stroke="${INK}" stroke-width=".6"><line x1="${x0}" y1="${Yb(P[0][1])}" x2="${x0}" y2="${y+4}"/><line x1="${x1}" y1="${Yb(f.t==='depth'?f.D/2:rAtD(f.L))}" x2="${x1}" y2="${y+4}"/></g>`;
     g+=`<line x1="${x1}" y1="${y}" x2="${x0}" y2="${y}" stroke="${INK}" stroke-width=".7" marker-start="url(#tkA)" marker-end="url(#tkA)"/>`;
     g+=`<text x="${((+x0+ +x1)/2).toFixed(1)}" y="${y-3}" text-anchor="middle" ${TX}>${f.L}</text>`;});
   return `<svg viewBox="0 0 ${W} ${H}">${g}</svg>`;
@@ -134,7 +148,7 @@ export function drawTarget(ctx,T){
   ctx.save();ctx.setLineDash([px(6),px(3)]);ctx.strokeStyle='rgba(35,95,156,.9)';ctx.lineWidth=px(1.4);
   for(const sg of [1,-1]){ctx.beginPath();t.prof.forEach(([d,r],k)=>{k?ctx.lineTo(E-d,sg*r):ctx.moveTo(E-d,sg*r);});
     if(t.part){const [d,r]=t.prof[t.prof.length-1];ctx.lineTo(E-d,0);}ctx.stroke();}
-  if(t.holes)for(const [a,b,r] of t.holes)for(const sg of [1,-1]){ctx.beginPath();ctx.moveTo(E-a,sg*r);ctx.lineTo(E-b,sg*r);ctx.stroke();}
+  if(t.holes)for(const [a,b,r,cone] of t.holes)for(const sg of [1,-1]){ctx.beginPath();ctx.moveTo(E-a,sg*r);ctx.lineTo(E-b,sg*r);if(cone)ctx.lineTo(E-b-drillTip(2*r),0);ctx.stroke();}
   ctx.restore();
 }
 /* 量測用的工件資料：要切斷的任務量切下來的成品，其餘量夾頭上的工件 */
@@ -180,6 +194,11 @@ function measureFeat(f,P){
       return {m:`牙深 ${dep} mm，完整 ${pct}%`,v:ok>=0.9*I.length?2:half>=0.9*I.length?1:0};}
     case 'knurl':{const I=bandIdx(P,f.a,f.b);let c=0;for(const i of I)if(rAt(i)>0&&P.kn[i])c++;const pct=Math.round(100*c/I.length);
       return {m:`覆蓋 ${pct}%`,v:pct>=90?2:pct>=50?1:0};}
+    case 'depth':{let i=Math.round(P.E/P.dz);   // 從端面往內，孔徑仍達 D − 0.3 的長度
+      while(i>=0&&rAt(i)>0&&2*P.ri[i]>=f.D-0.3)i--;
+      const L=P.E-(i+0.5)*P.dz;if(L<0.3)return {m:'沒有孔',v:0};return {m:fx(L),v:near(L,f.L,f.tol)};}
+    case 'chamfer':{const ie=Math.round(P.E/P.dz),re=rAt(ie),rb=rAt(Math.round((P.E-f.C-2)/P.dz)),C=rb-re;   // 端面外徑比後面小多少
+      if(re<=0||rb<=0)return {m:'該段沒有材料',v:0};if(C<0.05)return {m:'沒有倒角',v:0};return {m:`C${fx(C)}`,v:near(C,f.C,f.tol)};}
     case 'ra':{let mxv=0;
       for(const i of bandIdx(P,f.a,f.b)){if(rAt(i)<=0)return {m:'該段沒有材料',v:0};const v=P.ra[i];if(v<=0)return {m:'有未車削的黑皮',v:0};mxv=Math.max(mxv,v);}
       return {m:`Ra ${mxv.toFixed(2)} µm`,v:mxv<=f.max+1e-9?2:mxv<=2*f.max?1:0};}
@@ -241,7 +260,7 @@ function taskGrade(){
   const sec=Math.round((performance.now()-TASK.t0)/1000),tm=`${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`;
   const B=taskBest();if(B[t.id]==null||score>B[t.id]){B[t.id]=score;try{localStorage.setItem('lathe-task-best',JSON.stringify(B));}catch(e){}}
   const best=B[t.id],cls=score>=60?'ok':'no',grade=score>=90?'優良':score>=60?'合格':'不合格';
-  const adv=[...new Set(rows.filter(r=>r.v<2).map(r=>r.f.t))].map(k=>TASKADV[k]);
+  const adv=[...new Set(rows.filter(r=>r.v<2).map(r=>r.f.adv||TASKADV[r.f.t]))];
   if(nf)adv.push('安全：吃刀量要分多刀、刀具不要撞到夾爪或尾座，開車前取下扳手，停車後才量測或變速。');
   $('#mTaskBox').innerHTML=`<h2>評分結果</h2><div class="sub">${t.name}</div>
     <div class="gwrap"><span class="gscore ${cls}">${score}</span><span class="gof">/ 100</span><span class="glab ${cls}">${grade}</span></div>

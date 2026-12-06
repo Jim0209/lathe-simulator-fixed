@@ -10,6 +10,7 @@ import {R3,rebuildJaws} from '../render/three/machine.js';
 import {log} from '../ui/notify.js';
 import {syncManualUI} from '../ui/controls.js';
 import {TASK} from '../features/tasks.js';
+import {isTailOp,tailHome} from './tailstock.js';
 export let ST=null;
 
 /* ---------- 工件 ---------- */
@@ -41,6 +42,7 @@ export function minRin(z0,z1){let m=1e9;const a=Math.max(0,Math.floor(z0/ST.dz))
 export const toolType=()=>OPS[S.op].tool;
 export function barLen(){return clamp(0.65*ST.L0+25,45,190);}
 export function homeTool(){
+  if(isTailOp()){tailHome();return;}
   const e=endZ(),R=maxR()||S.D/2;S.cu=0;S.gap.c=0;
   if(toolType()==='bore'){S.tz=e+12;S.tx=Math.max(0.6,(minRiIn(0,e)||4)-1.5);}
   else{S.tz=e+12;S.tx=Math.max(R+10,S.tail?30:0);}

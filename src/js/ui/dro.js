@@ -9,27 +9,30 @@ import {ST} from '../sim/workpiece.js';
 import {R3} from '../render/three/machine.js';
 import {msg} from './notify.js';
 import {beep} from '../audio/audio.js';
+import {isTailOp,tailTool} from '../sim/tailstock.js';
 /* ---------- 數位顯示器 DRO ---------- */
 export const DROBTN=[['x0','X0'],['z0','Z0'],['abs','ABS/INC'],['rd','R / D'],['unit','mm/in']].map(([k,t],i)=>({k,t,x:30+i*144,y:420,w:132,h:88}));
 export function droVals(){
-  const d=S.dro,k=d.inch?1/25.4:1,dp=d.inch?4:3;
-  const xd=2*S.tx-(d.inc?d.x0:0),zv=S.tz-(d.inc?d.z0:ST.L0);
+  const d=S.dro,k=d.inch?1/25.4:1,dp=d.inch?4:3,p=carPos();
+  const xd=2*p.x-(d.inc?d.x0:0),zv=p.z-(d.inc?d.z0:ST.L0);
   return {x:((d.diam?xd:xd/2)*k).toFixed(dp),z:(zv*k).toFixed(dp),u:d.inch?'inch':'mm'};
 }
+/* DRO 光學尺讀的是往復台上的刀尖：鑽孔時往復台停在 S.park */
+const carPos=()=>isTailOp()?S.park:{z:S.tz,x:S.tx};
 export function droKey(k){
-  const d=S.dro;beep();
-  if(k==='x0'){d.inc=true;d.x0=2*S.tx;if(!d.zset){d.z0=ST.L0;}msg('DRO：X 已歸零（增量座標）。','info');}
-  else if(k==='z0'){d.inc=true;d.z0=S.tz;d.zset=true;if(!d.xset)d.x0=0;msg('DRO：Z 已歸零（增量座標）。','info');}
+  const d=S.dro,p=carPos();beep();
+  if(k==='x0'){d.inc=true;d.x0=2*p.x;if(!d.zset){d.z0=ST.L0;}msg('DRO：X 已歸零（增量座標）。','info');}
+  else if(k==='z0'){d.inc=true;d.z0=p.z;d.zset=true;if(!d.xset)d.x0=0;msg('DRO：Z 已歸零（增量座標）。','info');}
   else if(k==='abs'){d.inc=!d.inc;if(!d.inc){d.zset=false;}msg(d.inc?'DRO：增量座標（INC）':'DRO：絕對座標（ABS），X 為刀尖直徑，Z 以原端面為 0。','info');}
   else if(k==='rd'){d.diam=!d.diam;}
   else if(k==='unit'){d.inch=!d.inch;}
   else if(k==='xset'){const v=parseFloat($('#droIn').value);if(!Number.isFinite(v)){msg('請先輸入量得的直徑值。','warn');return;}
-    d.inc=true;d.xset=true;if(!d.zset)d.z0=ST.L0;d.x0=2*S.tx-(d.diam?v:2*v)*(d.inch?25.4:1);msg(`DRO：已將目前刀尖位置設為 X ${v}（對刀完成）。`,'ok');}
+    d.inc=true;d.xset=true;if(!d.zset)d.z0=ST.L0;d.x0=2*p.x-(d.diam?v:2*v)*(d.inch?25.4:1);msg(`DRO：已將目前刀尖位置設為 X ${v}（對刀完成）。`,'ok');}
   R3&&(R3.droKey='');
 }
 export function drawDRO(){
   if(!R3)return;
-  const v=droVals(),rpm=Math.round(Math.abs(S.rpm)),i=clamp(Math.round(S.tz/ST.dz),0,ST.n-1),D=ST.r[i]>0?2*Math.min(ST.r[i],Math.max(S.tx,0)):0,Vc=PI*D*Math.abs(S.rpm)/1000;
+  const v=droVals(),rpm=Math.round(Math.abs(S.rpm)),i=clamp(Math.round(S.tz/ST.dz),0,ST.n-1),D=isTailOp()?tailTool().D:ST.r[i]>0?2*Math.min(ST.r[i],Math.max(S.tx,0)):0,Vc=PI*D*Math.abs(S.rpm)/1000;
   const key=[v.x,v.z,rpm,Vc.toFixed(0),S.dro.inc,S.dro.diam,S.dro.inch,S.power,S.estop].join('|');
   if(key===R3.droKey)return;R3.droKey=key;
   const g=R3.droCv.getContext('2d'),W=768,H=532;

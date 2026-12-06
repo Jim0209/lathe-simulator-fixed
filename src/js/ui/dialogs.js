@@ -24,11 +24,11 @@ export function openStock(){
   $('#mMat').value=S.mat;$('#mD').value=S.D;$('#mL').value=S.L;openModal('#mStock');
 }
 export function confirmBox(t,p,fn){$('#mcT').textContent=t;$('#mcP').textContent=p;$('#mcOk').onclick=()=>{$('#mConfirm').classList.remove('on');fn();};openModal('#mConfirm');}
-export function syncCondUI(){$('#selN').value=S.N;$('#selF').value=S.f;$('#selP').value=S.pitch;$('#selR').value=S.nose;$('#rgA').value=S.a;$('#rgT').value=S.taper;$('#selSim').value=S.sim;updVals();}
+export function syncCondUI(){$('#selN').value=S.N;$('#selF').value=S.f;$('#selP').value=S.pitch;$('#selR').value=S.nose;$('#rgA').value=S.a;$('#rgT').value=S.taper;$('#selSim').value=S.sim;$('#selDD').value=S.dd;$('#rgDp').value=S.dp;$('#selCh').value=S.ch;updVals();}
 export function restartAll(){
   S.demo=null;abortProg();setTask(null);taskUI();
   Object.assign(S,{power:false,keyIn:true,guard:false,coolant:false,spindle:0,rpm:0,estop:false,tail:false,autoFeed:0,halfNut:false,op:'turn',mat:'s45c',toolMat:'carb',
-    N:450,f:0.2,a:2,D:50,L:100,nose:0.8,pitch:1.5,taper:5,sim:5,cutTime:0,passes:0,labels:false,chips:[],cool:[],falling:null});
+    N:450,f:0.2,a:2,D:50,L:100,nose:0.8,pitch:1.5,taper:5,sim:5,dd:10,dp:20,ch:1,cutTime:0,passes:0,labels:false,chips:[],cool:[],falling:null});
   $('#selTool').value='carb';syncCondUI();newStock(true);
   $('#log').innerHTML='';resetLog();
   if(R3){R3.chips=[];R3.cool=[];setCam('op');}

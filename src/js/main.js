@@ -10,6 +10,7 @@ import './core/math.js';
 import './data/catalog.js';
 import './sim/state.js';
 import './sim/workpiece.js';
+import './sim/tailstock.js';
 import './sim/cutting.js';
 import './sim/compound.js';
 import './sim/thread-dial.js';

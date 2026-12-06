@@ -12,6 +12,7 @@ import {S} from '../../sim/state.js';
 import {ST,barLen,toolType} from '../../sim/workpiece.js';
 import {compDir} from '../../sim/compound.js';
 import {boreBarD,geom} from '../../sim/geometry.js';
+import {isTailOp,tailTool} from '../../sim/tailstock.js';
 import {screen} from '../detail/canvas2d.js';
 import {addMesh,box,canvasTex,cylX,cylY,cylZ,dialTex,handwheel,leverY,leverZ,mergeStatic,plate,setIA,sph,std,tdTex} from './builders.js';
 import {buildWork} from './workpiece-mesh.js';
@@ -180,12 +181,14 @@ export function init3D(){
   box(tailG,M.paint,20,205,-166,-138,-130,130,5);
   box(tailG,M.paint,35,190,-138,45,-95,95,14);
   const twheel=handwheel(60,M);twheel.rotation.y=PI/2;twheel.position.set(232,0,0);tailG.add(twheel);
+  setIA(twheel,'tw','尾座手輪','鑽孔時拖曳轉動（或滾輪）進給套筒，1 圈 = 5 mm；順時針鑽入');
   cylX(tailG,M.steel,190,230,12,0,0,16);
   const tlock=new THREE.Group();tlock.position.set(170,45,60);tailG.add(tlock);tlock.add(leverY(40,M));
   const quill=cylX(tailG,M.steel,0,40,25,0,0,32);
   const centerG=new THREE.Group();tailG.add(centerG);
   cylX(centerG,M.steel,10,40,16,0,0,24);cylX(centerG,M.steel,0,10,0.5,0,0,24,9);
-  setIA(tailG,'tail','尾座','點一下：頂上／退開尾座活頂心');
+  const drillG=new THREE.Group();drillG.visible=false;tailG.add(drillG);   // 中心鑽／鑽頭＋鑽夾頭（鑽尖在原點，往 +x）
+  setIA(tailG,'tail','尾座','點一下：選擇活頂心、中心鑽或鑽頭');
   /* 往復台 */
   const carG=new THREE.Group();G.add(carG);
   box(carG,M.paint,-95,95,-166,-138,-150,150,4);
@@ -242,8 +245,8 @@ export function init3D(){
   knTex.wrapS=knTex.wrapT=THREE.RepeatWrapping;
   const workMat=new THREE.MeshStandardMaterial({vertexColors:true,metalness:0.88,roughness:0.3});
   const pieceGroup=new THREE.Group();scene.add(pieceGroup);
-  mergeStatic(G,new Set([jaws[0],jaws[1],jaws[2],workG,toolG,hoseG,lscrew,frod,crod,led,csh,lsh,esb,quill,tdFace,gm,scr,awDial,cwDial,cmDial,bulb,sh]));
-  R3={droCv,droTex,droKey:'',renderer,scene,cam,ctl:null,M,G,chuckG,jaws,workG,keyG,guardG,gm,tailG,quill,centerG,carG,crossG,compG,postG,toolG,hoseG,aw,awDial,cw,cwDial,cmw,cmDial,tdM:1,afPiv,hnPiv,spPiv,tdFace,
+  mergeStatic(G,new Set([jaws[0],jaws[1],jaws[2],workG,toolG,hoseG,lscrew,frod,crod,led,csh,lsh,esb,quill,drillG,tdFace,gm,scr,awDial,cwDial,cmDial,bulb,sh]));
+  R3={droCv,droTex,droKey:'',renderer,scene,cam,ctl:null,M,G,chuckG,jaws,workG,keyG,guardG,gm,tailG,quill,centerG,drillG,twheel,drillKey:'',carG,crossG,compG,postG,toolG,hoseG,aw,awDial,cw,cwDial,cmw,cmDial,tdM:1,afPiv,hnPiv,spPiv,tdFace,
       spL1a,spL2a,fbL,fbL2,lscrew,frod,crod,pwr,led,csh,lsh,lampG,bulb,spot,es,esb,chipsC,chipsB,chipMat,coolPts,coolGeo,knTex,workMat,pieceGroup,
       chips:[],cool:[],pieces:[],workMesh:null,knMeshes:[],lastBuild:0,toolKey:'',stage,dummy:new THREE.Object3D(),follow:false,camMode:'op'};
   // 控制器（先註冊自己的指標事件，再建立 OrbitControls）
@@ -263,7 +266,7 @@ export function rebuildJaws(){
   });
 }
 export function buildTool(){
-  const TT=toolType(),key=TT+'|'+S.toolMat+'|'+(TT==='bore'?barLen().toFixed(0)+boreBarD().toFixed(1):'');
+  const TT=isTailOp()?'turn':toolType(),key=TT+'|'+S.toolMat+'|'+(TT==='bore'?barLen().toFixed(0)+boreBarD().toFixed(1):'');
   if(key===R3.toolKey) return;R3.toolKey=key;
   const g=R3.toolG,M=R3.M;g.clear();
   const ins=S.toolMat==='carb'?M.insert:M.hss;
@@ -271,6 +274,7 @@ export function buildTool(){
   if(TT==='turn'){box(g,M.steelD,1,17,-17,-5,11,95,1);addMesh(g,ext([[0,0],[11,2],[13.5,12],[1.5,12]],5),ins,0,0,0);}
   else if(TT==='profile'){box(g,M.steelD,-2,14,-17,-5,12,95,1);addMesh(g,ext([[0,0],[6,7.7],[4,14],[-0.8,8]],5),ins,0,0,0);}
   else if(TT==='part'){box(g,M.hss,-1.5,1.5,-16,0,0.3,42);box(g,M.steelD,-1.5,18,-22,2,42,96,1);if(S.toolMat==='carb')box(g,M.insert,-1.6,1.6,-5,0.2,0,4);}
+  else if(TT==='chamfer'){box(g,M.steelD,-8,8,-17,-5,12,95,1);addMesh(g,ext([[0,0],[6,6],[6,12],[-6,12],[-6,6]],5),ins,0,0,0);}
   else if(TT==='thread'){box(g,M.steelD,-6,10,-17,-5,12,95,1);addMesh(g,ext([[0,0],[3.2,5.5],[3.2,12],[-3.2,12],[-3.2,5.5]],5),ins,0,0,0);}
   else if(TT==='knurl'){const wg=new THREE.CylinderGeometry(10,10,10,40);wg.rotateZ(PI/2);const km=new THREE.MeshStandardMaterial({map:R3.knTex,bumpMap:R3.knTex,bumpScale:2,metalness:0.9,roughness:0.35});
     R3.knTex.repeat.set(1,8);addMesh(g,wg,km,0,0,10);cylX(g,M.steel,-8,8,3,0,10,12);box(g,M.steelD,-12,-6,-10,10,4,96,1);box(g,M.steelD,6,12,-10,10,4,96,1);box(g,M.steelD,-12,12,-10,10,60,96,1);}
@@ -285,4 +289,14 @@ export function buildTool(){
   nm.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);
   R3.nozzleLocal=e.clone().addScaledVector(dir,14);
 }
-export function toolTipLocal(){const g=geom();return new THREE.Vector3(S.tz-g.az,0,S.tx-(-g.ay));}
+/* 尾座上的中心鑽／鑽頭（旋轉體）與鑽夾頭 */
+export function buildDrill(){
+  const t=tailTool(),g=R3.drillG,M=R3.M;g.children.forEach(o=>o.geometry?.dispose());g.clear();
+  const rs=Math.min(t.D/2,t.rad(t.len)),pts=[new THREE.Vector2(0.01,0)];
+  for(let k=1;k<=32;k++){const s=t.len*k/32;pts.push(new THREE.Vector2(Math.max(0.01,Math.min(t.D/2,t.rad(s))),s));}
+  pts.push(new THREE.Vector2(rs,t.len+t.sk),new THREE.Vector2(0.01,t.len+t.sk));
+  const lg=new THREE.LatheGeometry(pts,32);lg.rotateZ(-PI/2);addMesh(g,lg,M.hss);
+  const c0=t.len+t.sk;cylX(g,M.steelD,c0,c0+12,12,0,0,32,18);cylX(g,M.steelD,c0+12,t.TL,18,0,0,32);
+  cylX(g,M.black,c0+20,c0+26,18.6,0,0,32);
+}
+export function toolTipLocal(){const g=geom();return new THREE.Vector3(g.tipZ-g.az,0,g.tipX-(-g.ay));}

@@ -14,6 +14,7 @@ import {hidePop,popMenu} from '../input/pointer.js';
 import {parts3D} from './labels.js';
 import {FLASH,clearFlash} from './notify.js';
 import {estop} from './controls.js';
+import {isTailOp} from '../sim/tailstock.js';
 /* ---------- 操作台：面板、下一步提示、零件定位 ---------- */
 const PHONE_MQ=matchMedia('(max-width:760px) and (min-height:561px),(max-width:760px) and (orientation:portrait)');   // 與 CSS「手機直立」版面一致：面板為底部抽屜
 const isPhone=()=>PHONE_MQ.matches;
@@ -74,8 +75,10 @@ export function nextStep(){
   if(!S.guard)return {t:'下一步：關上夾頭護罩（點橘色透明護罩）',part:'gd'};
   if(S.spindle===0)return {t:'下一步：主軸操作桿扳到「正轉」（下方 ▲ 正轉）',part:'sp'};
   if(S.spindle<0)return {t:'主軸反轉中：一般車削請改為「正轉」',part:'sp'};
-  if(!S.coolant&&S.mat!=='fc250'&&!ST.cut.some(v=>v))return {t:'建議：開啟切削液（電氣箱的切削液開關）',part:'el'};
-  if(!ST.cut.some(v=>v))return {cls:'ok',t:'可以切削了：轉橫向手輪進刀、縱向手輪走刀，或按「▶ 自動車一刀」',part:'cw'};
+  const cut=ST.cut.some(v=>v)||ST.cutIn.some(v=>v);
+  if(!S.coolant&&S.mat!=='fc250'&&!cut)return {t:'建議：開啟切削液（電氣箱的切削液開關）',part:'el'};
+  if(!cut&&isTailOp())return {cls:'ok',t:'可以鑽孔了：轉尾座手輪進給鑽頭，或按「▶ 自動車一刀」',part:'ts'};
+  if(!cut)return {cls:'ok',t:'可以切削了：轉橫向手輪進刀、縱向手輪走刀，或按「▶ 自動車一刀」',part:'cw'};
   if(S.running)return {cls:'ok',t:`自動切削中｜${OPS[S.op].name}｜${S.N} rpm｜f ${S.op==='thread'?S.pitch:S.f}`,btn:'暫停',act:()=>startPause()};
   return {cls:'ok',t:`就緒｜${OPS[S.op].tn}｜${S.N} rpm｜f ${S.op==='thread'?S.pitch:S.f}｜已切削 ${S.cutTime.toFixed(1)} 秒`,btn:'看數據',act:()=>showTab('data')};
 }

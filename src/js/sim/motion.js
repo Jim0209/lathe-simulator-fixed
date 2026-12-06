@@ -5,7 +5,7 @@
 import {T} from '../i18n/i18n.js';
 import {clamp} from '../core/math.js';
 import {S,blOf} from './state.js';
-import {ST,maxRin,toolType} from './workpiece.js';
+import {ST,endZ,maxRin,toolType} from './workpiece.js';
 import {applyTool,obstacle,spinning} from './cutting.js';
 import {stopFeeds} from './programs.js';
 import {spawnChips} from './particles.js';
@@ -13,6 +13,7 @@ import {R3} from '../render/three/machine.js';
 import {dropPiece3D} from '../render/three/workpiece-mesh.js';
 import {log,msg} from '../ui/notify.js';
 import {TASK,taskUI} from '../features/tasks.js';
+import {isTailOp,tailCut,tailEnter,tailLimit,tailOut,tailTool} from './tailstock.js';
 /* ---------- 背隙：手輪轉動 d（滑台座標）後滑台實際要移動多少 ---------- */
 export function blMove(ax,d){const B=blOf(ax),h=S.gap[ax]+d;return {h,mv:clamp(0,h-B,h)};}
 export function blSettle(ax,h,moved){S.gap[ax]=clamp(h-moved,0,blOf(ax));}
@@ -23,20 +24,23 @@ export function blHint(ax,d,mv){
 }
 export function moveTool(nx,nz){
   const x0=S.tx,z0=S.tz,dx=nx-x0,dz=nz-z0,dist=Math.hypot(dx,dz);
-  const steps=Math.max(1,Math.ceil(dist/0.05));let removed=0;
+  const steps=Math.max(1,Math.ceil(dist/0.05)),tail=isTailOp(),e=tail?endZ():0;let removed=0;
   for(let k=1;k<=steps;k++){
     const x=x0+dx*k/steps,z=z0+dz*k/steps;
-    const ob=obstacle(x,z); if(ob){stopFeeds();msg(ob,'danger');return false;}
+    if(tail){const lim=tailLimit(z); if(lim){stopFeeds();msg(lim[0],lim[1]);return false;} if(z>=e&&S.dIn)tailOut();}
+    else{const ob=obstacle(x,z); if(ob){stopFeeds();msg(ob,'danger');return false;}}
     const t=applyTool(x,z,true);
     if(t.crash){stopFeeds();msg(t.crash,'danger');return false;}
     if(t.rem>1e-7){
       if(!spinning()){stopFeeds();msg(!S.power?'未開電源、主軸沒有轉動，車刀已碰到工件！':'主軸停止中，車刀碰到工件！請先將主軸操作桿扳至「正轉」。','danger');return false;}
       if(S.spindle<0){stopFeeds();msg('主軸反轉中，右手車刀無法正常切削，已停止進給。','warn');return false;}
+      if(tail){ if(!S.dIn){const w=tailEnter(); if(w)msg(w,'warn');}
+        const c=tailCut(z); if(c){stopFeeds();msg(c[0],c[1]);return false;} }
       const engage=engagement(x,z);
-      const lim=toolType()==='part'?ST.R0+1:Math.max(6,ST.R0*0.35);
+      const lim=toolType()==='part'?ST.R0+1:toolType()==='chamfer'?6.5:Math.max(6,ST.R0*0.35);
       if(engage>lim&&!S.demo){stopFeeds();msg(`吃刀量過大（約 ${engage.toFixed(1)} mm）！可能崩刀或工件飛脫，請分多刀車削。`,'danger');return false;}
       const res=applyTool(x,z,false);removed+=res.rem;S.remAcc+=res.rem;S.lastCut=performance.now();
-      spawnChips(res.rem,x,z);
+      if(tail)spawnChips(res.rem,tailTool().D/2,e); else spawnChips(res.rem,x,z);
     }
     S.tx=x;S.tz=z;
   }
@@ -44,7 +48,8 @@ export function moveTool(nx,nz){
   return true;
 }
 function engagement(x,z){
-  const T=toolType();if(T==='bore'||T==='thread'||T==='knurl') return 0;
+  const T=toolType();if(T==='bore'||T==='thread'||T==='knurl'||T==='center'||T==='drill') return 0;
+  if(T==='chamfer') return Math.max(0,maxRin(z-6,z+6)-Math.max(x,0));   // V 刀成形切削：橫向切入也算
   const i=clamp(Math.round(z/ST.dz),0,ST.n-1);
   return T==='part'?Math.max(0,ST.r[i]-x):Math.max(0,maxRin(z,z+12)-Math.max(x,0))*(S.tx>x+0.01?0:1);
 }
