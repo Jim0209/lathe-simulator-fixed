@@ -6,7 +6,6 @@
  */
 import {$} from '../core/dom.js';
 import {S} from '../sim/state.js';
-import {hwPos} from '../sim/compound.js';
 import {setCam} from '../render/three/camera.js';
 import {PICK} from '../input/pointer.js';
 import {clearFlash,log,msg,updNext} from '../ui/notify.js';
@@ -122,7 +121,7 @@ const LESSONS=[
       {t:'把 DRO 切換成半徑顯示',done:()=>!S.dro.diam,d:'點 DRO 的「R / D」鍵，或「機台」分頁的「直徑／半徑」。XØ 會變成 XR，數字剛好減半。',
         why:'切換成半徑就能看出：車刀實際移動的距離只有直徑變化的一半。'},
       {t:'切回直徑顯示',done:()=>S.dro.diam,d:'再按一次「R / D」，回到 XØ。之後的課都用直徑顯示。'},
-      {t:'手輪換方向：先退 5 格，再進 5 格',part:'cw',done:b=>b.flips>=1&&b.dir<0,
+      {t:'手輪換方向：先退 5 格，再進 5 格',part:'cw',done:b=>S.xFlips>b.flips&&S.xDir<0,
         d:'先逆時針退刀，再順時針進刀，同時看 DRO 的 XØ。換方向的時候，刻度環會先空轉約 2 格，XØ 卻不動。',
         why:'這就是背隙：螺桿和螺帽之間有一點間隙，手輪換方向時要先把間隙轉完，滑台才會動。'},
       {t:'消除背隙的方法',d:'退刀退過頭時，不要只倒轉幾格回來：要多退半圈，再從進刀方向轉回刻度。永遠從同一個方向對刻度，讀數才準。',
@@ -194,21 +193,22 @@ const LESSONS=[
         d:'只轉縱向手輪，讓車刀往右離開工件。橫向手輪千萬不要動，刀尖的 X 位置要停在剛剛車出的直徑上。',
         bad:()=>S.tz>endZ()+1&&Math.abs(2*S.tx-odEnd())>=0.01?'X 動到了：刀尖已經不在剛才車的直徑上。請再車一小段外徑，然後只退 Z。':''},
       measureStep('停車，量剛才車的外徑','把主軸停下來，等它完全停止後點工件（或「機台」分頁的「游標卡尺量測」）。上方提示列會顯示「端部外徑」，把數字記下來。'),
-      {t:'輸入量得的直徑，按「對刀設定 X」',part:'dr',done:()=>S.dro.xset&&S.dro.diam&&Math.abs(xNow()-odEnd())<0.02,
+      {t:'輸入量得的直徑，按「對刀設定 X」',part:'dr',done:()=>S.dro.xset&&S.dro.diam&&Math.abs(xNow()-odEnd())<0.02&&Math.abs(2*S.tx-odEnd())<0.01,
+        bad:()=>Math.abs(2*S.tx-odEnd())>=0.01?'X 動到了：刀尖已經不在量測的直徑上，這樣設定 X 會不準。請再車一小段外徑、只退 Z、停車量測，再輸入。':'',
         d:'到「機台」分頁的 DRO，在輸入框填入剛才量到的端部外徑，再按「對刀設定 X」。XØ 會變成你輸入的數字。',
         why:'模擬器的 X 讀數其實本來就是準的；但真的車床換刀、換工件後，X 要這樣重新對刀才會準。'},
       {t:'對刀完成',d:'現在 Z 是從新端面算起的距離，XØ 是刀尖會車出來的直徑。下一課就用這兩個數字照圖面車外徑。'},
     ],
     end:'你已經會車端面，也會用試車、量測來對刀。下一課照圖面把外徑車到尺寸。'},
   {id:'l6',no:6,name:'外徑車削',sub:'粗車兩刀、量測、精車到 Ø46 ±0.1、長 40',
-    setup:()=>Object.assign(S,{power:true,keyIn:false,guard:true,N:710,f:0.2}),
+    setup:()=>Object.assign(S,{power:true,keyIn:false,guard:true,N:710,f:0.2,sim:1}),   // 實際速度：5× 時自動進給每秒近 12 mm，來不及在 Z −40 前脫開
     steps:[
       {t:'看懂圖面',cam:'op',d:'S45C Ø50 的圓棒，要從端面起車出一段 Ø46 ±0.1、長 40 mm 的外徑。±0.1 表示車出 Ø45.90～Ø46.10 都合格。',
         why:'直徑要車掉 4 mm，一刀車完太多，所以分成粗車和精車。'},
       {t:'加工計畫',d:'粗車第 1 刀：Ø50 → Ø48。粗車第 2 刀：Ø48 → Ø46.40，留 0.4 mm 給精車。量測後，精車到 Ø46.00。',
         why:'粗車的尺寸不會剛好。先留一點，量過再精車，才不會車小。外徑車小了就補不回來。'},
       {t:'DRO 已經對好',part:'dr',d:'這一課的 DRO 用 ABS（絕對座標）：XØ 就是刀尖的直徑，Z 以端面為 0，往夾頭方向是負的。上一課學過對刀，這一課專心練車削。'},
-      spinOn('轉速 710 rpm、進給量 0.20 mm/rev，是 S45C Ø50 粗車用的條件。'),
+      spinOn('轉速 710 rpm、進給量 0.20 mm/rev，是 S45C Ø50 粗車用的條件。這一課的模擬速度是 1×（實際速度），自動進給才來得及在尺寸前停下。'),
       {t:'把車刀移到端面前方，Z 在 +1～+5 之間',part:'aw',done:()=>zNow()>=1&&zNow()<=5,
         d:'轉縱向手輪，讓車刀在端面右邊、還沒碰到工件的位置。'},
       {t:'粗車第 1 刀：橫向進刀到 XØ 48.00',part:'cw',done:()=>Math.abs(xNow()-48)<=0.05&&zNow()>0.3,
@@ -217,7 +217,7 @@ const LESSONS=[
       cutTo40(false),
       backOut(),
       {t:'粗車第 2 刀：橫向進刀到 XØ 46.40',part:'cw',done:()=>Math.abs(xNow()-46.4)<=0.05&&zNow()>0.3,
-        d:'一樣從外往內，讓 XØ 停在 46.40。從 48.00 算起是進 32 格（1.6 ÷ 0.05）。',
+        d:'一樣從外往內，讓 XØ 停在 46.40。用刻度環的話：從進刀方向轉回 48.00 時的刻度，再進 32 格（1.6 ÷ 0.05）。',
         bad:()=>xNow()<46.3?'進過頭了：多退半圈，再慢慢進到 46.40。':''},
       cutTo40(false),
       backOut(),
@@ -229,7 +229,7 @@ const LESSONS=[
         why:'精車的切削深度只有 0.2 mm，進給量小，表面才會光滑。'},
       spinOn('重新開車。'),
       {t:'精車：橫向進刀到 XØ 46.00',part:'cw',done:()=>Math.abs(xNow()-46)<=0.03&&zNow()>0.3,
-        d:'從外往內轉到 XØ 46.00，或從 46.40 的位置再進 8 格。精車要更小心，誤差 0.03 以內。',
+        d:'從外往內轉到 XØ 46.00；用刻度環的話，是從 46.40 時的刻度再進 8 格。精車要更小心，誤差 0.03 以內。',
         bad:()=>xNow()<45.95?'進過頭了：多退半圈，再慢慢進到 46.00。':''},
       cutTo40(true),
       backOut(),
@@ -248,7 +248,7 @@ const nextBtn=nx=>`<button class="btn primary big" id="lsNext">下一課：${nx.
 const step=()=>LESSON&&!LESSON.fin?LESSON.L.steps[LESSON.i]:null;
 function enter(i){
   const L=LESSON;L.i=i;L.ok=false;L.warned='';
-  L.b={tz:S.tz,tx:S.tx,hx:hwPos('x'),pick:PICK.n,dir:0,flips:0,passes:S.passes,meas:S.meas};L.live='';
+  L.b={tz:S.tz,tx:S.tx,pick:PICK.n,flips:S.xFlips,passes:S.passes,meas:S.meas};L.live='';
   const st=step();if(st.part)focusPart(st.part);else if(st.cam)setCam(st.cam);
   lessonUI();updNext();
 }
@@ -284,8 +284,6 @@ export function lessonStep(){
 /* 每 0.25 秒檢查目前步驟是否完成 */
 function tick(){
   const st=step();if(!st||LESSON.ok)return;const b=LESSON.b;
-  const hx=hwPos('x'),dh=hx-b.hx;
-  if(Math.abs(dh)>1e-6){const dir=Math.sign(dh);if(b.dir&&dir!==b.dir)b.flips++;b.dir=dir;b.hx=hx;}
   const ok=st.pick?(PICK.at[st.pick]||0)>b.pick:st.done?st.done(b):false;
   if(ok){LESSON.ok=true;lessonUI();updNext();setTimeout(()=>{if(LESSON&&LESSON.ok&&step()===st)go(1);},900);return;}
   if(st.live){const h=st.live(),el=$('#lsLive');if(el&&h!==LESSON.live){LESSON.live=h;el.innerHTML=h;}}

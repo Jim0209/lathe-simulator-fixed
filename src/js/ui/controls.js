@@ -188,6 +188,7 @@ export function jog(dx,dz){
   if(isTailOp()){   // 鑽孔：只有尾座套筒（Z）能動，鑽尖不超過縮回位置 S.qh
     if(dx&&!dz){msg('鑽孔時鑽頭在主軸中心線上，橫向不能動；請轉尾座手輪進給。','info');return;}
     if(dz)moveTool(0,Math.min(S.qh,Math.max(-5,S.tz+dz)));return;}
+  if(dx){const d=Math.sign(dx);if(S.xDir&&d!==S.xDir)S.xFlips++;S.xDir=d;}   // 每次轉動都記錄，不會漏掉快速的換向
   const bx=blMove('x',dx),bz=blMove('z',dz);
   let nx=S.tx+bx.mv,nz=S.tz+bz.mv;
   nz=clamp(nz,-5,ST.L0+150);nx=clamp(nx,toolType()==='bore'?0.4:-1,ST.R0+70);
