@@ -29,6 +29,7 @@
 <link rel="stylesheet" href="styles/stage.css">
 <link rel="stylesheet" href="styles/dialogs.css">
 <link rel="stylesheet" href="styles/tasks.css">
+<link rel="stylesheet" href="styles/lessons.css">
 <link rel="stylesheet" href="styles/touch.css">
 <link rel="stylesheet" href="styles/controls.css">
 <link rel="stylesheet" href="styles/learn.css">
@@ -108,7 +109,7 @@
   <aside class="drawer" id="drawer">
     <div class="dtabs" id="dtabs">
       <span class="handle" id="dHandle"></span>
-      <button data-tab="set" class="on">設定</button><button data-tab="mach">機台</button><button data-tab="data">數據</button><button data-tab="demo">DEMO</button><button data-tab="task">任務</button><button data-tab="log">紀錄</button>
+      <button data-tab="lesson">教學</button><button data-tab="set" class="on">設定</button><button data-tab="mach">機台</button><button data-tab="data">數據</button><button data-tab="demo">DEMO</button><button data-tab="task">任務</button><button data-tab="log">紀錄</button>
       <button class="dclose" id="dClose" title="收起面板">✕</button>
     </div>
     <div class="dbody">
@@ -198,6 +199,8 @@
           <select id="selDemoM" class="hide"><option value=""></option></select>
         </div>
       </div>
+      <!-- 教學課程 -->
+      <div class="dpane" data-pane="lesson"><div id="lessonBox"></div></div>
       <!-- 加工任務 -->
       <div class="dpane" data-pane="task"><div id="taskBox"></div></div>
       <!-- 紀錄 -->

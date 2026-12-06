@@ -21,6 +21,7 @@ import {TW,isTailOp} from '../sim/tailstock.js';
 /* ---------- 直接操作：滑鼠點擊與拖曳 ---------- */
 const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();
 let HOVER=null,DRAG=null,LASTHIT=null;
+export const PICK={n:0,at:{}};   // 最近點到的 3D 零件（教學課程用來判斷「點一下○○」）
 function pickIA(e){
   const cv=R3.renderer.domElement,r=cv.getBoundingClientRect();
   ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
@@ -58,7 +59,7 @@ export function bindPointer(cv){
     const o=pickIA(e);
     if(!o){R3.ctl&&(R3.ctl.enabled=!S.viewLock);return;}
     R3.ctl.enabled=false;
-    const id=o.userData.ia.id;
+    const id=o.userData.ia.id;PICK.at[id]=++PICK.n;
     if(id==='aw'&&isTailOp()){tailHint();return;}
     if(WHEELS.includes(id)){const [cx,cy]=wheelCenterScreen(o);DRAG={id,o,cx,cy,a:Math.atan2(e.clientY-cy,e.clientX-cx),sign:wheelSign(o)};cv.setPointerCapture(e.pointerId);}
     else {DRAG={id,click:true,x:e.clientX,y:e.clientY,o,uv:LASTHIT&&LASTHIT.uv?LASTHIT.uv.clone():null};}

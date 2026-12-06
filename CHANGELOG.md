@@ -8,6 +8,8 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [未發布 Unreleased]
 
 ### 新增 Added
+- **互動式教學課程**：面板新增「教學」分頁，讓沒碰過車床的人一步一步學會操作。每一步說明要做什麼、為什麼，鏡頭會轉到要操作的零件，做對了自動進到下一步，做錯會提醒；上方提示列同步顯示目前步驟，完成的課程保存在瀏覽器。先推出 3 課：認識車床（13 步）、安全與開機（13 步）、手輪與刻度（11 步：DRO 歸零、刻度一格多少、直徑與半徑、背隙）。
+  **Interactive lessons**: a new "Lessons" tab in the panel teaches complete beginners step by step. Each step says what to do and why, turns the camera to the part to use, moves on by itself when done correctly and warns about mistakes; the bar at the top shows the current step, and finished lessons are saved in the browser. Three lessons so far: Lathe parts (13 steps), Safety and start-up (13 steps), and Handwheels and dials (11 steps: zeroing the DRO, dial divisions, diameter vs radius, backlash).
 - 面板新增「任務」分頁：9 個加工任務（入門、基礎、進階），每題有工程圖、尺寸公差與操作提示，「放大圖 A」以藍色虛線顯示目標輪廓。開始任務會換上指定材料。
   New "Tasks" tab in the panel: 9 machining tasks (beginner, basic, advanced), each with a drawing, tolerances and tips; Detail A shows the target profile as a blue dashed line. Starting a task clamps the specified stock.
 - 交件評分：停車後依外徑、內徑、孔深、肩部位置、全長（切斷後的成品）、錐角、螺紋牙深、壓花範圍、倒角、表面粗糙度給分，超出公差 2 倍內給一半；撞刀、亂牙、吃刀過深、扳手未取下等危險操作每次扣 5 分（最多 30 分），並列出改進建議。各任務最佳成績保存在瀏覽器。

@@ -15,6 +15,7 @@ import {parts3D} from './labels.js';
 import {FLASH,clearFlash} from './notify.js';
 import {estop} from './controls.js';
 import {isTailOp} from '../sim/tailstock.js';
+import {lessonStep} from '../features/lessons.js';
 /* ---------- 操作台：面板、下一步提示、零件定位 ---------- */
 const PHONE_MQ=matchMedia('(max-width:760px) and (min-height:561px),(max-width:760px) and (orientation:portrait)');   // 與 CSS「手機直立」版面一致：面板為底部抽屜
 const isPhone=()=>PHONE_MQ.matches;
@@ -25,7 +26,7 @@ export function setDrawer(open){
   $('#bDrawer').classList.toggle('on',open);$('#bDrawer').textContent=open?'✕ 面板':'☰ 面板';
   if(R3)R3.renderer.domElement._w=0;
 }
-function showTab(t,open=true){
+export function showTab(t,open=true){
   $$('#dtabs [data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
   $$('.dpane').forEach(p=>p.classList.toggle('on',p.dataset.pane===t));
   if(open)setDrawer(true);
@@ -70,6 +71,7 @@ export function nextStep(){
   const D=S.demo;
   if(D)return {cls:'demo',t:`DEMO「${D.d.name}」步驟 ${D.i}/${D.steps.length}：${D.steps[D.i-1]?D.steps[D.i-1].t:''}`,btn:'停止',act:()=>$('#demoStop').click()};
   if(S.estop)return {cls:'stop',t:'緊急停止中：確認安全後，再按一次「解除急停」',btn:'解除',act:()=>estop()};
+  const ls=lessonStep();if(ls)return ls;
   if(!S.power)return {t:'下一步：開啟總電源（床腳電氣箱的紅色旋鈕）',part:'el'};
   if(S.keyIn)return {t:'下一步：取下夾頭扳手（點夾頭上的紅色扳手）',part:'ck'};
   if(!S.guard)return {t:'下一步：關上夾頭護罩（點橘色透明護罩）',part:'gd'};
@@ -83,7 +85,7 @@ export function nextStep(){
   return {cls:'ok',t:`就緒｜${OPS[S.op].tn}｜${S.N} rpm｜f ${S.op==='thread'?S.pitch:S.f}｜已切削 ${S.cutTime.toFixed(1)} 秒`,btn:'看數據',act:()=>showTab('data')};
 }
 export let FOCUS=null;
-function focusPart(id){
+export function focusPart(id){
   if(!R3)return;const p=parts3D().find(x=>x.id===id);if(!p)return;
   let v;if(id==='nz'){if(!R3.nozzleLocal)return;v=R3.crossG.localToWorld(R3.nozzleLocal.clone());}else v=new THREE.Vector3(...p.p);
   R3.follow=false;R3.camMode='free';$$('#camsel button').forEach(b=>b.classList.remove('on'));

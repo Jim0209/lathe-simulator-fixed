@@ -1,0 +1,31 @@
+/* lessons.css — Interactive lessons: lesson list, step card, progress bar. */
+.lsn-intro{background:var(--green2);border-radius:8px;padding:8px 10px;margin-bottom:8px;font-size:13px}
+.lsn-intro b{font-size:15px}.lsn-intro p{margin:4px 0 0}
+.lsn-list{display:grid;gap:6px}
+.lsn-card{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 10px;cursor:pointer;color:var(--ink);font:inherit}
+button.lsn-card:hover{border-color:#8fa2ad}
+.lsn-card.soon{opacity:.5;cursor:default}
+.lsn-no{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--amber2);color:#8a5a00;font-weight:900;font-family:var(--mono)}
+.lsn-card.done .lsn-no{background:var(--green);color:#fff}
+.lsn-tx{flex:1;min-width:0}.lsn-tx b{display:block;font-size:13.5px}.lsn-tx small{color:var(--muted);font-size:12px}
+.lsn-n{flex:none;font-size:11.5px;color:var(--muted);font-family:var(--mono)}
+.lsn-hd{display:flex;justify-content:space-between;align-items:baseline;font-weight:900;font-size:14px}
+.lsn-cnt{font-family:var(--mono);font-size:12.5px;color:var(--muted)}
+.lsn-bar{height:6px;background:#e5eaee;border-radius:3px;margin:6px 0 10px;overflow:hidden}
+.lsn-bar i{display:block;height:100%;background:var(--green);transition:width .3s}
+.lsn-step{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:#fff;transition:border-color .2s,background .2s}
+.lsn-step.ok{border-color:#94c2ad;background:var(--green2)}
+.lsn-t{font-size:16px;font-weight:900;line-height:1.35}
+.lsn-step p{margin:6px 0 0;font-size:13.5px;line-height:1.6}
+.lsn-why{margin-top:8px;background:var(--blue2);border-radius:6px;padding:6px 9px}
+.lsn-why b{font-size:12.5px;color:#143f6a}.lsn-why p{margin:2px 0 0;font-size:13px}
+.lsn-st{margin-top:8px;font-size:12.5px;font-weight:700;color:#8a5a00}
+.lsn-step.ok .lsn-st{color:var(--green)}
+.lsn-btns{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+.lsn-btns .btn.primary,.lsn-btns .btn.big{grid-column:1/-1}
+.btn.primary{background:var(--green);border-color:var(--green);color:#fff;font-weight:700}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn:disabled{opacity:.45;cursor:default}
+.lsn-fin{text-align:center;padding:10px 4px}.lsn-fin p{font-size:13.5px;line-height:1.6}
+.lsn-big{font-size:44px;color:var(--green);font-weight:900;line-height:1}
+.nextbar.lesson{background:var(--blue2);border-color:#b2cfeb;color:#143f6a}
