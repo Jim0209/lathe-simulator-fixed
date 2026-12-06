@@ -8,8 +8,8 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [未發布 Unreleased]
 
 ### 新增 Added
-- 面板新增「任務」分頁：8 個加工任務（入門、基礎、進階），每題有工程圖、尺寸公差與操作提示，「放大圖 A」以藍色虛線顯示目標輪廓。開始任務會換上指定材料。
-  New "Tasks" tab in the panel: 8 machining tasks (beginner, basic, advanced), each with a drawing, tolerances and tips; Detail A shows the target profile as a blue dashed line. Starting a task clamps the specified stock.
+- 面板新增「任務」分頁：9 個加工任務（入門、基礎、進階），每題有工程圖、尺寸公差與操作提示，「放大圖 A」以藍色虛線顯示目標輪廓。開始任務會換上指定材料。
+  New "Tasks" tab in the panel: 9 machining tasks (beginner, basic, advanced), each with a drawing, tolerances and tips; Detail A shows the target profile as a blue dashed line. Starting a task clamps the specified stock.
 - 交件評分：停車後依外徑、內徑、孔深、肩部位置、全長（切斷後的成品）、錐角、螺紋牙深、壓花範圍、倒角、表面粗糙度給分，超出公差 2 倍內給一半；撞刀、亂牙、吃刀過深、扳手未取下等危險操作每次扣 5 分（最多 30 分），並列出改進建議。各任務最佳成績保存在瀏覽器。
   Grading: after stopping the spindle, points are given for outside and bore diameters, hole depth, shoulder positions, overall length (of the parted-off piece), taper angle, thread depth, knurl coverage, chamfer and surface roughness, with half points within twice the tolerance. Each unsafe action (crash, split thread, cut too deep, chuck key left in, …) costs 5 points (30 at most), and the result lists what to improve. The best score for each task is saved in the browser.
 - **尾座鑽孔**：「加工方式」新增中心孔與鑽孔，尾座換上 A 型中心鑽或 Ø3～Ø20 HSS 麻花鑽頭，轉尾座手輪推動套筒進給（行程 120 mm），也可設定鑽孔深度後自動鑽孔。沒有先鑽中心孔，鑽頭會在端面滑動偏擺，把孔鑽歪、鑽大；手動鑽孔每 2～3 倍直徑要把鑽頭退出孔外排屑（啄鑽），否則切屑塞住排屑槽，自動鑽孔會自己啄鑽。中心鑽鑽太深、鑽頭撞到夾頭、套筒伸到極限都會警告；大鑽頭建議先鑽導孔。
@@ -18,6 +18,10 @@ All notable changes to this project are documented here. The format follows [Kee
   **90° chamfering tool**: the operation list gains chamfering (C0.5–C3), which cuts a 45° chamfer on the outer edge of the face, automatically or by hand.
 - 新增任務「鑽孔與倒角」（鋁合金 Ø30 × 60）：中心孔、Ø10 鑽孔深 25 mm、C1 倒角，評分包含孔徑、全徑孔深與倒角；沒先鑽中心孔把孔鑽大時會提示。
   New task "Drilling and chamfering" (aluminium Ø30 × 60): center hole, Ø10 hole 25 mm deep and a C1 chamfer, graded on hole diameter, full-diameter depth and chamfer, with a hint when skipping the center hole made the hole oversize.
+- **鉸孔**：「加工方式」新增鉸孔，尾座換上 Ø6～Ø20 H7 HSS 機械鉸刀，轉尾座手輪或自動鉸孔到設定深度。鉸刀只有前端導角切削：底孔要比鉸刀小 0.1～0.3 mm（鑽頭新增 Ø5.8、Ø7.8、Ø9.8、Ø11.8、Ø15.8、Ø19.7），裕量太大孔會鉸大、太小只會摩擦；轉速太高孔會鉸大，進給量不當或沒加切削油孔壁變粗；底孔太小或鉸到孔底會「頂到」並停止。鉸刀在孔內不可反轉，也不能修正鑽歪、鑽大的孔。
+  **Reaming**: the operation list gains reaming. The tailstock takes a Ø6–Ø20 H7 HSS machine reamer, fed by the tailstock handwheel or automatically to a set depth. Only the reamer's lead chamfer cuts: the hole must be 0.1–0.3 mm under size (new Ø5.8, Ø7.8, Ø9.8, Ø11.8, Ø15.8 and Ø19.7 drills). Too much allowance or too high a speed reams the hole oversize, too little allowance only rubs, and a wrong feed or no cutting oil leaves a rough wall; a hole that is too small, or reaching the bottom of the hole, stops the reamer. The spindle cannot be reversed with the reamer in the hole, and reaming cannot correct an off-center or oversize hole.
+- 新增任務「鉸孔」（S45C Ø30 × 60）：中心孔、Ø9.8 鑽孔、Ø10 H7 鉸孔深 20 mm，評分包含 H7 孔徑（量到 0.001 mm）、鉸孔深度與內孔粗糙度 Ra 1.6。工件現在也記錄內孔粗糙度：鑽孔約 Ra 6.3，搪孔依進給量與刀鼻半徑，鉸孔約 Ra 0.8。
+  New task "Reaming" (S45C Ø30 × 60): center hole, Ø9.8 drill, then ream Ø10 H7 to 20 mm deep, graded on the H7 bore size (measured to 0.001 mm), reamed depth and bore roughness Ra 1.6. The workpiece now also records bore roughness: about Ra 6.3 drilled, from feed and nose radius when bored, and about Ra 0.8 reamed.
 - DEMO「軸套」與「V 型皮帶輪」改成實際用尾座鑽孔：中心孔 → 導孔 → 鑽孔（啄鑽排屑），再搪孔。
   The "Bushing" and "V-belt pulley" DEMOs now really drill from the tailstock (center hole, pilot hole, then the full drill with pecking) before boring.
 - 工件每一段會記錄最後一刀留下的理論表面粗糙度，切削速度低於建議值的 30% 時粗糙度變差。

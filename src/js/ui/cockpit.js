@@ -77,7 +77,7 @@ export function nextStep(){
   if(S.spindle<0)return {t:'主軸反轉中：一般車削請改為「正轉」',part:'sp'};
   const cut=ST.cut.some(v=>v)||ST.cutIn.some(v=>v);
   if(!S.coolant&&S.mat!=='fc250'&&!cut)return {t:'建議：開啟切削液（電氣箱的切削液開關）',part:'el'};
-  if(!cut&&isTailOp())return {cls:'ok',t:'可以鑽孔了：轉尾座手輪進給鑽頭，或按「▶ 自動車一刀」',part:'ts'};
+  if(!cut&&isTailOp())return {cls:'ok',t:S.op==='ream'?'可以鉸孔了：主軸正轉，轉尾座手輪進給鉸刀，或按「▶ 自動車一刀」':'可以鑽孔了：轉尾座手輪進給鑽頭，或按「▶ 自動車一刀」',part:'ts'};
   if(!cut)return {cls:'ok',t:'可以切削了：轉橫向手輪進刀、縱向手輪走刀，或按「▶ 自動車一刀」',part:'cw'};
   if(S.running)return {cls:'ok',t:`自動切削中｜${OPS[S.op].name}｜${S.N} rpm｜f ${S.op==='thread'?S.pitch:S.f}`,btn:'暫停',act:()=>startPause()};
   return {cls:'ok',t:`就緒｜${OPS[S.op].tn}｜${S.N} rpm｜f ${S.op==='thread'?S.pitch:S.f}｜已切削 ${S.cutTime.toFixed(1)} 秒`,btn:'看數據',act:()=>showTab('data')};

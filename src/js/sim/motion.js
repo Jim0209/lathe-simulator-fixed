@@ -48,7 +48,7 @@ export function moveTool(nx,nz){
   return true;
 }
 function engagement(x,z){
-  const T=toolType();if(T==='bore'||T==='thread'||T==='knurl'||T==='center'||T==='drill') return 0;
+  const T=toolType();if(T==='bore'||T==='thread'||T==='knurl'||T==='center'||T==='drill'||T==='ream') return 0;
   if(T==='chamfer') return Math.max(0,maxRin(z-6,z+6)-Math.max(x,0));   // V 刀成形切削：橫向切入也算
   const i=clamp(Math.round(z/ST.dz),0,ST.n-1);
   return T==='part'?Math.max(0,ST.r[i]-x):Math.max(0,maxRin(z,z+12)-Math.max(x,0))*(S.tx>x+0.01?0:1);
@@ -61,8 +61,8 @@ function detachCheck(){
   if(!any) return;
   let s=gap;while(s<ST.n&&r[s]<=0)s++;
   const piece={z0:s*ST.dz,r:Array.from(r.slice(s)),ri:Array.from(ST.ri.slice(s)),th:Array.from(ST.th.slice(s)),kn:Array.from(ST.kn.slice(s)),cut:Array.from(ST.cut.slice(s)),
-    ra:Array.from(ST.ra.slice(s)),pitch:ST.pitch,thBad:ST.thBad,t:0};
-  for(let i=s;i<ST.n;i++){r[i]=0;ST.ri[i]=0;ST.th[i]=0;ST.th2[i]=0;ST.kn[i]=0;ST.ra[i]=0;}
+    ra:Array.from(ST.ra.slice(s)),rai:Array.from(ST.rai.slice(s)),pitch:ST.pitch,thBad:ST.thBad,t:0};
+  for(let i=s;i<ST.n;i++){r[i]=0;ST.ri[i]=0;ST.th[i]=0;ST.th2[i]=0;ST.kn[i]=0;ST.ra[i]=0;ST.rai[i]=0;}
   S.falling=piece;if(R3)dropPiece3D(piece);
   if(TASK){TASK.piece=piece;taskUI();}
   let e=0;for(let i=0;i<piece.r.length;i++) if(piece.r[i]>0) e=i;

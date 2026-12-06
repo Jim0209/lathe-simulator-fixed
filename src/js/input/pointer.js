@@ -50,7 +50,7 @@ export function turnWheel(id,dAng){ // dAng>0：順時針（由操作者看）
 const WHEELS=['aw','cw','cmw','tw'];
 const tailHint=()=>msg('鑽孔時往復台停在一旁：請轉尾座手輪（或操作台的「尾座手輪」）進給鑽頭。','info');
 /* 尾座手輪：只有中心孔／鑽孔時才帶動鑽頭 */
-function twJog(dz){if(!isTailOp()){msg('尾座手輪轉動套筒：先在尾座選擇中心鑽或鑽頭，才能鑽孔。','info');return;}jog(0,dz);}
+function twJog(dz){if(!isTailOp()){msg('尾座手輪轉動套筒：先在尾座選擇中心鑽、鑽頭或鉸刀，才能鑽孔、鉸孔。','info');return;}jog(0,dz);}
 export function bindPointer(cv){
   const tip=$('#tip');
   cv.addEventListener('pointerdown',e=>{
@@ -116,13 +116,14 @@ function clickPart(id,e,uv){
     case 'tail':popMenu(e,'尾座',[
       {t:S.tail?'活頂心｜退開':'活頂心｜頂上工件',on:S.tail,f:()=>$('#bTail').click()},
       {t:'中心鑽｜鑽中心孔',on:S.op==='center',f:()=>setOp('center')},
-      {t:'鑽頭｜鑽孔',on:S.op==='drill',f:()=>setOp('drill')}]);break;
+      {t:'鑽頭｜鑽孔',on:S.op==='drill',f:()=>setOp('drill')},
+      {t:'鉸刀｜鉸孔',on:S.op==='ream',f:()=>setOp('ream')}]);break;
     case 'sp':popMenu(e,'主軸操作桿',[{t:'▲ 正轉',on:S.spindle===1,f:()=>setSpindle(1)},{t:'■ 停止',on:S.spindle===0,f:()=>setSpindle(0)},{t:'▼ 反轉',on:S.spindle===-1,f:()=>setSpindle(-1)}]);break;
     case 'af':popMenu(e,'自動進給桿',[{t:'停（空檔）',on:S.autoFeed===0,f:()=>setAutoFeed(0)},{t:'縱向進給 ← 往主軸頭',on:S.autoFeed===1,f:()=>setAutoFeed(1)},{t:'橫向進給 往中心',on:S.autoFeed===2,f:()=>setAutoFeed(2)}]);break;
     case 'hn':setHalfNut(!S.halfNut);break;
     case 'speed':popMenu(e,'主軸轉速（變速桿）',SPEEDS.map(v=>({t:`${v} rpm`,on:v===S.N,f:()=>{const sel=$('#selN');sel.value=v;sel.dispatchEvent(new Event('change'));}})));break;
     case 'feed':popMenu(e,S.op==='thread'?'螺距（進給箱）':'進給量（進給箱）',S.op==='thread'?PITCHES.map(v=>({t:`P ${v} mm`,on:v===S.pitch,f:()=>{const s=$('#selP');s.value=v;s.dispatchEvent(new Event('change'));}})):FEEDS.map(v=>({t:`${v.toFixed(2)} mm/rev`,on:v===S.f,f:()=>{const s=$('#selF');s.value=v;s.dispatchEvent(new Event('change'));}})));break;
-    case 'post':popMenu(e,'換刀（四方刀座）',Object.entries(OPS).filter(([k,o])=>o.tool!=='center'&&o.tool!=='drill').map(([k,o])=>({t:`${o.tn}｜${o.name}`,on:k===S.op,f:()=>setOp(k)})));break;
+    case 'post':popMenu(e,'換刀（四方刀座）',Object.entries(OPS).filter(([k,o])=>!['center','drill','ream'].includes(o.tool)).map(([k,o])=>({t:`${o.tn}｜${o.name}`,on:k===S.op,f:()=>setOp(k)})));break;
     case 'comp':msg(`複式刀座目前偏轉 ${compAngle()}°${S.op==='thread'?'（單側進刀）':S.op==='taper'?'':'（平行床軌）'}。轉動小刀台手輪可讓刀尖沿此方向移動。${S.op==='taper'?'可在右側調整偏轉角 α。':''}`,'info');break;
     case 'chuck':popMenu(e,'三爪夾頭',[{t:'重新裝夾新料',f:()=>$('#bNew').click()},{t:'游標卡尺量測工件',f:measure}]);break;
     case 'work':measure();break;

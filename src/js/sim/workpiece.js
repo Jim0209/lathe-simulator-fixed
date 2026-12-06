@@ -18,7 +18,7 @@ export function newStock(silent){
   const dz=0.25,L=S.L,R=S.D/2,n=Math.round(L/dz)+1;
   ST={dz,n,L0:L,R0:R,r:new Float32Array(n).fill(R),ri:new Float32Array(n),th:new Float32Array(n),
       kn:new Uint8Array(n),cut:new Uint8Array(n),cutIn:new Uint8Array(n),pitch:S.pitch,
-      th2:new Float32Array(n),ph2:0,thPsi:null,thBad:false,ra:new Float32Array(n)};   // ra：最後一刀留下的理論粗糙度（µm），0 = 未車削的黑皮
+      th2:new Float32Array(n),ph2:0,thPsi:null,thBad:false,ra:new Float32Array(n),rai:new Float32Array(n)};   // ra／rai：外徑／內孔最後一刀留下的粗糙度（µm），ra 0 = 未車削的黑皮
   if(TASK) TASK.piece=null;
   if(S.op==='bore') predrill(true);
   abortProg();S.autoFeed=0;S.halfNut=S.hnWait=false;S.cutTime=0;S.passes=0;S.falling=null;S.chips=[];
@@ -28,7 +28,7 @@ export function newStock(silent){
 }
 export function predrill(silent){
   const hr=Math.max(4,Math.round(ST.R0*0.4));let did=false;
-  for(let i=0;i<ST.n;i++) if(ST.r[i]>hr+2 && ST.ri[i]<=0){ST.ri[i]=hr;did=true;}
+  for(let i=0;i<ST.n;i++) if(ST.r[i]>hr+2 && ST.ri[i]<=0){ST.ri[i]=hr;ST.rai[i]=6.3;did=true;}
   if(did) ST.dirty=true;
   if(did&&!silent) log(`已先以鑽頭預鑽 Ø${hr*2} mm 貫穿孔（尾座鑽孔）`,'info');
   return did;

@@ -13,7 +13,7 @@ import {moveTool} from './motion.js';
 import {log,msg} from '../ui/notify.js';
 import {syncManualUI,updStart} from '../ui/controls.js';
 import {demoNext,demoUI} from '../features/demo.js';
-import {QUILL,ctrDepth,drillTip,isTailOp,peckPath,tailTool} from './tailstock.js';
+import {QUILL,ctrDepth,drillTip,isTailOp,peckPath,REAM_LEAD,reamAllow,tailTool} from './tailstock.js';
 /* ---------- 自動切削程序 ---------- */
 export function abortProg(){S.prog=null;S.running=false;S.halfNut=S.hnWait=false;updStart();if(S.demo){S.demo=null;demoUI();}}
 export function stopFeeds(){S.autoFeed=0;abortProg();syncManualUI();}
@@ -56,6 +56,15 @@ function buildProgram(){
       if(S.qh-zt>QUILL) return `鑽孔深度超過尾座套筒行程（${QUILL} mm）。`;
       peckPath(F,RP,e,zt,2*S.dd,S.qh);   // 每次鑽 2D 就退出孔外排屑
       info={D:S.dd,a:S.dd/2,len:S.dp+tip};break;}
+    case 'ream':{
+      const zt=e-S.dp-REAM_LEAD,t=tailTool(),al=reamAllow();   // 鉸孔深度是全徑深度，前端導角再深 REAM_LEAD
+      if(Number.isNaN(al)) return '端面還沒有孔：請先鑽中心孔，再鑽出比鉸刀小 0.1～0.3 mm 的底孔，才能鉸孔。';
+      if(al<=0) return `孔徑已經不小於 Ø${S.rd} 鉸刀，鉸刀切不到孔壁（鉸孔不能修正鑽大的孔）。`;
+      if(zt<2) return `鉸孔深度 ${S.dp} mm 超過工件伸出長度，鉸刀會撞到夾頭。`;
+      if(S.dp+REAM_LEAD>t.len-2) return `Ø${S.rd} 鉸刀的刃長約 ${t.len.toFixed(0)} mm，鉸不到 ${S.dp} mm 深。`;
+      if(S.qh-zt>QUILL) return `鉸孔深度超過尾座套筒行程（${QUILL} mm）。`;
+      RP(0,e+3);F(0,zt);F(0,e+3,fast);RP(0,S.qh);   // 鉸到深度後，主軸保持正轉，把鉸刀退出孔外
+      info={D:S.rd,a:al,len:2*S.dp};break;}
     case 'chamfer':{
       const R=maxRin(e-6,e),C=S.ch;
       if(C>R-minRiIn(e-6,e)-1) return '倒角太大，端面剩下的壁厚不夠。';
@@ -119,7 +128,7 @@ function finishProgram(){
   const e=endZ(),R=maxR();
   const tail={turn:`外徑現為 Ø${(2*maxRin(e-5,e)).toFixed(2)} mm`,face:`全長現為 ${e.toFixed(2)} mm`,bore:`內徑現為 Ø${(2*maxRiIn(e-5,e)).toFixed(2)} mm`,
     thread:`M${(S.info?S.info.D:2*R).toFixed(0)}×${S.pitch} 螺紋完成`,taper:`錐度小端 Ø${(2*minRin(e-1,e)).toFixed(2)} mm`,knurl:'壓花完成',part:'切斷完成',
-    center:'中心孔完成',drill:`Ø${S.dd} 孔深 ${S.dp} mm（全徑）`,chamfer:`倒角 C${S.ch} 完成`}[S.op];
+    center:'中心孔完成',drill:`Ø${S.dd} 孔深 ${S.dp} mm（全徑）`,ream:`內徑現為 Ø${(2*maxRiIn(e-S.dp+1,e-1)).toFixed(3)} mm`,chamfer:`倒角 C${S.ch} 完成`}[S.op];
   log(`第 ${S.passes} 刀完成（${OPS[S.op].name}）：${tail}`,'ok');
   msg(`${OPS[S.op].name}完成：${tail}。可再按「開始切削」車下一刀，或停車後量測。`,'ok');
 }

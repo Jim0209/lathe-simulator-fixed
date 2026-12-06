@@ -163,7 +163,7 @@ export function sync3D(){
   if(R3.qx0!==qx0){R3.qx0=qx0;R3.quill.scale.x=(40-qx0)/40;R3.quill.position.x=(qx0+40)/2;}
   R3.centerG.visible=!tl;R3.centerG.position.x=S.tail?(L0-g.tsZ):(qx0-40);
   R3.drillG.visible=tl;
-  if(tl){const k=S.op+'|'+S.dd;if(R3.drillKey!==k){R3.drillKey=k;buildDrill();}
+  if(tl){const k=S.op+'|'+S.dd+'|'+S.rd;if(R3.drillKey!==k){R3.drillKey=k;buildDrill();}
     R3.drillG.position.x=S.tz-g.tsZ;R3.twheel.rotation.z=-(hwPos('z')/TW)*2*PI;}
   // 燈
   R3.bulb.material.emissiveIntensity=S.light?2.5:0;R3.spot.intensity=S.light?3.5e4:0;R3.spot.target.position.set(S.tz,0,S.tx);

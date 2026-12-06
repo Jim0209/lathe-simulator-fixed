@@ -188,7 +188,7 @@ export function init3D(){
   const centerG=new THREE.Group();tailG.add(centerG);
   cylX(centerG,M.steel,10,40,16,0,0,24);cylX(centerG,M.steel,0,10,0.5,0,0,24,9);
   const drillG=new THREE.Group();drillG.visible=false;tailG.add(drillG);   // 中心鑽／鑽頭＋鑽夾頭（鑽尖在原點，往 +x）
-  setIA(tailG,'tail','尾座','點一下：選擇活頂心、中心鑽或鑽頭');
+  setIA(tailG,'tail','尾座','點一下：選擇活頂心、中心鑽、鑽頭或鉸刀');
   /* 往復台 */
   const carG=new THREE.Group();G.add(carG);
   box(carG,M.paint,-95,95,-166,-138,-150,150,4);
@@ -289,7 +289,7 @@ export function buildTool(){
   nm.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);
   R3.nozzleLocal=e.clone().addScaledVector(dir,14);
 }
-/* 尾座上的中心鑽／鑽頭（旋轉體）與鑽夾頭 */
+/* 尾座上的中心鑽／鑽頭／鉸刀（旋轉體）與鑽夾頭 */
 export function buildDrill(){
   const t=tailTool(),g=R3.drillG,M=R3.M;g.children.forEach(o=>o.geometry?.dispose());g.clear();
   const rs=Math.min(t.D/2,t.rad(t.len)),pts=[new THREE.Vector2(0.01,0)];

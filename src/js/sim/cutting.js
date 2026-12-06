@@ -8,7 +8,7 @@ import {MAT} from '../data/catalog.js';
 import {S} from './state.js';
 import {ST,toolType} from './workpiece.js';
 import {crossMsg,psiDiff} from './thread-dial.js';
-import {tailTool} from './tailstock.js';
+import {REAM_LEAD,reamOut,tailTool} from './tailstock.js';
 /* ---------- 刀具與材料交互 ---------- */
 export function applyTool(tx,tz,dry){
   const st=ST,dz=st.dz,n=st.n,r=st.r,ri=st.ri;let rem=0,crash=null;
@@ -34,13 +34,19 @@ export function applyTool(tx,tz,dry){
     const t=tailTool(),[i0,i1]=rng(tz,tz+t.len);
     for(let i=i0;i<=i1;i++){ if(r[i]<=0)continue; const rad=t.rad(i*dz-tz); if(rad<=ri[i]+1e-4)continue;
       if(rad>=r[i]-0.3){ rem+=(r[i]-ri[i])*dz; if(!dry){r[i]=0;ri[i]=0;} }
-      else { rem+=(rad-ri[i])*dz; if(!dry){ri[i]=rad;st.cutIn[i]=1;} } }
+      else { rem+=(rad-ri[i])*dz; if(!dry){ri[i]=rad;st.cutIn[i]=1;st.rai[i]=T==='center'?3.2:S.walk?12.5:6.3;} } }
+  }else if(T==='ream'){   // 鉸刀：只有前端 45° 導角切削，切過後孔徑 = 鉸刀直徑 + over
+    const t=tailTool(),R=t.D/2,[i0,i1]=rng(tz,tz+t.len),q=dry?null:reamOut();
+    for(let i=i0;i<=i1;i++){ if(r[i]<=0)continue; const rad=t.rad(i*dz-tz); if(rad<=ri[i]+1e-4)continue;
+      if(ri[i]<R-REAM_LEAD-1e-3){crash='鉸刀頂到孔底或實心材料！鉸刀只能切除很少的裕量（直徑 0.1～0.3 mm），不能當鑽頭用。';break;}
+      rem+=(rad-ri[i])*dz;
+      if(!dry){ const full=rad>=R-1e-6; ri[i]=full?R+q.over/2:rad; st.cutIn[i]=1; st.rai[i]=full?q.ra:6.3; } }
   }else if(T==='bore'){
     const [i0,i1]=rng(tz,n*dz);
     for(let i=i0;i<=i1;i++){ if(r[i]<=0||tx<=ri[i]+1e-4) continue;
       if(ri[i]<=0){crash='搪孔刀撞到實心端面！請先預鑽孔或把刀退出。';break;}
       const thr=tx>=r[i]-0.3; rem+=(thr?r[i]-ri[i]:tx-ri[i])*dz;
-      if(!dry){ if(thr){r[i]=0;ri[i]=0;} else {ri[i]=tx;st.cutIn[i]=1;} } }
+      if(!dry){ if(thr){r[i]=0;ri[i]=0;} else {ri[i]=tx;st.cutIn[i]=1;st.rai[i]=ra;} } }
   }else if(T==='thread'){
     if(S.halfNut){ const [i0,i1]=rng(tz-0.5,tz+0.5),h=0.6134*S.pitch;
       const has=st.thPsi!==null&&st.th.some(v=>v>0.01);

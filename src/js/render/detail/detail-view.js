@@ -10,7 +10,7 @@ import {ST,endZ,toolType} from '../../sim/workpiece.js';
 import {geom} from '../../sim/geometry.js';
 import {cvD,drawChips,drawFalling,drawTool,drawWork,fit,screen,world} from './canvas2d.js';
 import {TASK,drawTarget} from '../../features/tasks.js';
-import {CTR,drillTip,isTailOp,tailTool} from '../../sim/tailstock.js';
+import {CTR,REAM_LEAD,drillTip,isTailOp,tailTool} from '../../sim/tailstock.js';
 /* ---------- 放大圖 ---------- */
 export function drawDetail(){
   const {w,h,d}=fit(cvD,0.78),ctx=cvD.getContext('2d');
@@ -32,8 +32,10 @@ export function drawDetail(){
   const e=endZ(),i=clamp(Math.round(S.tz/ST.dz),0,ST.n-1);
   const Dhere=ST.r[i]>0?2*ST.r[i]:NaN;
   if(isTailOp()){const dep=e-S.tz;
-    tag(`鑽尖 Z ${(S.tz-ST.L0).toFixed(2)}  深度 ${Math.max(0,dep).toFixed(2)}`,8,8);
-    if(dep<=0)tag('鑽尖在工件外',8,28);
+    if(S.op==='ream')tag(`鉸刀前端 Z ${(S.tz-ST.L0).toFixed(2)}  深度 ${Math.max(0,dep).toFixed(2)}`,8,8);
+    else tag(`鑽尖 Z ${(S.tz-ST.L0).toFixed(2)}  深度 ${Math.max(0,dep).toFixed(2)}`,8,8);
+    if(dep<=0)tag(S.op==='ream'?'鉸刀在工件外':'鑽尖在工件外',8,28);
+    else if(S.op==='ream')tag(`鉸孔深度 ${Math.max(0,dep-REAM_LEAD).toFixed(2)} mm（Ø${S.rd} H7）`,8,28);
     else if(S.op==='drill')tag(`全徑深度 ${Math.max(0,dep-drillTip(S.dd)).toFixed(2)} mm（Ø${S.dd}）`,8,28);
     else tag(`中心孔口徑 Ø${(2*tailTool().rad(dep)).toFixed(2)} mm（建議 Ø${(CTR.D*0.8).toFixed(1)} 以內）`,8,28);}
   else{tag(`刀尖 X Ø${(2*S.tx).toFixed(2)}  Z ${(S.tz-ST.L0).toFixed(2)}`,8,8);

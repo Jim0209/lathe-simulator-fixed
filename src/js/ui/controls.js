@@ -27,7 +27,7 @@ import {TASK,taskClick,taskStart} from '../features/tasks.js';
 import {setHdr} from './cockpit.js';
 import {PR,nextProb} from '../features/practice.js';
 import {QZ,newQuiz} from '../features/quiz.js';
-import {DRILLS,isTailOp,tailHome} from '../sim/tailstock.js';
+import {DRILLS,REAMERS,isTailOp,tailHome} from '../sim/tailstock.js';
 export function updStart(){const b=$('#bStart');if(S.running){b.innerHTML='❚❚ 暫停進給 <kbd>Space</kbd>';b.classList.add('pause');}else{b.innerHTML=(S.prog?'▶ 繼續自動切削':'▶ 自動車一刀（示範）')+' <kbd>Space</kbd>';b.classList.remove('pause');}}
 export function updToolbar(){
   $('#bPower').classList.toggle('on',S.power);
@@ -52,6 +52,7 @@ export function setSpindle(v){
     if(!S.power){msg('請先開啟電源。','warn');return;}
     if(S.keyIn){msg('危險！夾頭扳手還插在夾頭上，取下後才能開車。','danger');return;}
     if(!S.guard){msg('夾頭護罩未關，安全連鎖使主軸無法啟動。','warn');return;}
+    if(v<0&&S.op==='ream'&&ST&&S.tz<endZ()){msg('鉸刀在孔內不可反轉！反轉會使刃口崩損、孔壁刮傷。請在正轉中把鉸刀退出孔外。','danger');return;}
   }
   if(v===0&&S.running){S.running=false;updStart();}
   if(v===0){S.autoFeed=0;syncManualUI();}
@@ -62,14 +63,17 @@ export function opgrid(){
   $('#opDesc').textContent=OPS[S.op].desc;
   $('#wrapPitch').style.display=S.op==='thread'?'':'none';
   $('#wrapTaper').style.display=S.op==='taper'?'':'none';
-  $('#wrapA').style.display=['thread','knurl','part','center','drill','chamfer'].includes(S.op)?'none':'';
+  $('#wrapA').style.display=['thread','knurl','part','center','drill','ream','chamfer'].includes(S.op)?'none':'';
   $('#wrapDrill').style.display=S.op==='drill'?'':'none';
+  $('#wrapRm').style.display=$('#lDpR').style.display=S.op==='ream'?'':'none';
+  $('#wrapDp').style.display=S.op==='drill'||S.op==='ream'?'':'none';
+  $('#lDpD').style.display=S.op==='drill'?'':'none';
   $('#wrapCh').style.display=S.op==='chamfer'?'':'none';
   $('#lF').style.display=$('#selF').style.display=S.op==='thread'?'none':'';
 }
 export function setOp(k){
   if(S.running||S.prog){msg('請先暫停並完成目前的加工再換刀。','warn');if(S.running)return;abortProg();}
-  if(isTailOp()&&ST&&S.tz<endZ()){msg('鑽頭還在孔內！請先轉尾座手輪把鑽頭退出孔外，再換刀。','warn');return;}
+  if(isTailOp()&&ST&&S.tz<endZ()){msg(S.op==='ream'?'鉸刀還在孔內！請先在主軸正轉中轉尾座手輪把鉸刀退出孔外，再換刀。':'鑽頭還在孔內！請先轉尾座手輪把鑽頭退出孔外，再換刀。','warn');return;}
   S.op=k;S.autoFeed=0;S.halfNut=S.hnWait=false;
   if(isTailOp()&&S.tail){S.tail=false;updToolbar();log(`退開尾座活頂心，改裝${OPS[k].tn}`,'info');}
   if(k==='bore'&&ST&&!(ST.ri[Math.round(endZ()/ST.dz)]>0)) predrill(false);   // 端面還沒有孔才預鑽
@@ -80,13 +84,13 @@ function fillSel(id,arr,val,lab){$(id).innerHTML=arr.map(v=>`<option value="${v}
 export function initUI(){
   fillSel('#selN',SPEEDS,S.N,v=>`${v} rpm`);fillSel('#selF',FEEDS,S.f,v=>`${v.toFixed(2)} mm/rev`);
   fillSel('#selP',PITCHES,S.pitch,v=>`P ${v} mm`);fillSel('#selR',NOSES,S.nose,v=>`r = ${v} mm`);
-  fillSel('#selDD',DRILLS,S.dd,v=>`Ø${v} mm`);fillSel('#selCh',CHAMS,S.ch,v=>`C${v}`);
+  fillSel('#selDD',DRILLS,S.dd,v=>`Ø${v} mm`);fillSel('#selCh',CHAMS,S.ch,v=>`C${v}`);fillSel('#selRD',REAMERS,S.rd,v=>`Ø${v} H7`);
   opgrid();updVals();
 }
 export function updVals(){
   $('#vN').textContent=S.N+' rpm';$('#vF').textContent=S.f.toFixed(2)+' mm/rev';$('#vP').textContent=S.pitch+' mm';
   $('#vA').textContent=S.a.toFixed(1)+' mm';$('#vT').textContent=S.taper.toFixed(1)+'°';$('#stockInfo').innerHTML=`${MAT[S.mat].name}　<b>Ø${S.D} × ${S.L}</b> mm`;$('#vR').textContent=S.nose+' mm';
-  $('#vDD').textContent='Ø'+S.dd+' mm';$('#vDp').textContent=S.dp+' mm';$('#vCh').textContent='C'+S.ch;
+  $('#vDD').textContent='Ø'+S.dd+' mm';$('#vDp').textContent=S.dp+' mm';$('#vCh').textContent='C'+S.ch;$('#vRD').textContent='Ø'+S.rd+' H7';
 }
 export function bind(){
   $('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;$$('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
@@ -148,6 +152,9 @@ export function bind(){
   $('#selDD').onchange=e=>{const v=+e.target.value;
     if(S.op==='drill'&&(S.running||S.tz<endZ())){msg('鑽頭還在孔內！請先退出孔外，再換鑽頭。','warn');e.target.value=S.dd;return;}
     S.dd=v;if(S.op==='drill'){abortProg();tailHome();log(`換鑽頭：Ø${v} mm`,'info');}updVals();updReadouts();};
+  $('#selRD').onchange=e=>{const v=+e.target.value;
+    if(S.op==='ream'&&(S.running||S.tz<endZ())){msg('鉸刀還在孔內！請先退出孔外，再換鉸刀。','warn');e.target.value=S.rd;return;}
+    S.rd=v;if(S.op==='ream'){abortProg();tailHome();log(`換鉸刀：Ø${v} H7`,'info');}updVals();updReadouts();};
   $('#rgDp').oninput=e=>{S.dp=+e.target.value;updVals();updReadouts();};
   $('#selCh').onchange=e=>{S.ch=+e.target.value;updVals();updReadouts();};
   $('#rgA').oninput=e=>{S.a=+e.target.value;updVals();updReadouts();};
