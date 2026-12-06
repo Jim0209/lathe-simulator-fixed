@@ -15,6 +15,9 @@
 <meta name="author" content="Sam Lin <samlin0925@gmail.com>">
 <meta name="description" content="3D conventional lathe simulator for teaching: handwheels, levers, DRO, demos. Traditional Chinese / Simplified Chinese / English.">
 <title>傳統車床操作模擬器</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<meta name="theme-color" content="#1d2a30">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 <script type="importmap">
@@ -315,5 +318,6 @@
 <!-- Translate the page before the 3D modules (and three.js) finish loading. -->
 <script type="module" src="js/i18n/i18n.js"></script>
 <script type="module" src="js/main.js"></script>
+<script>if("serviceWorker"in navigator&&!/\/src\//.test(location.pathname))addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 </body>
 </html>
