@@ -114,7 +114,7 @@ export function runProgram(dt){
     if(seg.act){seg.act();p.i++;continue;}
     const dx=seg.x-S.tx,dz=seg.z-S.tz,dist=Math.hypot(dx,dz);
     if(dist<1e-6){p.i++;continue;}
-    const v=seg.v(),can=v*t,frac=Math.min(1,can/dist),used=Math.min(dist,can)/v;
+    const v=seg.v()*(seg.feed?S.rpm/S.N:1),can=v*t,frac=Math.min(1,can/dist),used=Math.min(dist,can)/v;
     const ox=S.tx,oz=S.tz,ok=moveTool(S.tx+dx*frac,S.tz+dz*frac);
     if(seg.comp){const cd=compDir();S.cu+=(S.tz-oz)*cd.uz+(S.tx-ox)*cd.ux;}
     if(!ok) return;

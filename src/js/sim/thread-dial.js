@@ -28,8 +28,8 @@ export function nutCheck(){
   if(!S.hnWait)return;
   const a=alignA(),fa=Math.floor(a),fp=Math.floor(S.hnA);
   if(fa===fp){S.hnA=a;return;}
-  const n=Math.max(fa,fp),dz=n*LS-S.ls-carZ();   // 螺紋對齊點，往復台被帶到剛好嚙合的位置
-  if(Math.abs(dz)>1e-9) moveTool(S.tx,S.tz+dz);
+  const n=fa>fp?fp+1:fp,dz=n*LS-S.ls-carZ();   // 本幀第一個對齊點
+  if(Math.abs(dz)>1e-9&&!moveTool(S.tx,S.tz+dz))return;
   S.hnWait=false;S.halfNut=true;S.hnPsi=psiNow();clunk();syncManualUI();
   if(S.op==='thread'&&ST.thPsi!==null&&ST.th.some(v=>v>0.01)){
     const d=psiDiff(S.hnPsi,ST.thPsi);

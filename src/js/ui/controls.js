@@ -12,7 +12,7 @@ import {spinning} from '../sim/cutting.js';
 import {compDir} from '../sim/compound.js';
 import {nutCheck} from '../sim/thread-dial.js';
 import {blHint,blMove,blSettle,moveTool} from '../sim/motion.js';
-import {abortProg,startPause} from '../sim/programs.js';
+import {abortProg,startPause,stopFeeds} from '../sim/programs.js';
 import {updReadouts} from './readouts.js';
 import {R3,applyPaint} from '../render/three/machine.js';
 import {setCam} from '../render/three/camera.js';
@@ -54,6 +54,7 @@ export function setSpindle(v){
     if(!S.guard){msg('夾頭護罩未關，安全連鎖使主軸無法啟動。','warn');return;}
     if(v<0&&S.op==='ream'&&ST&&S.tz<endZ()){msg('鉸刀在孔內不可反轉！反轉會使刃口崩損、孔壁刮傷。請在正轉中把鉸刀退出孔外。','danger');return;}
   }
+  if(v<0&&S.prog){stopFeeds();}
   if(v===0&&S.running){S.running=false;updStart();}
   if(v===0){S.autoFeed=0;syncManualUI();}
   S.spindle=v;log(v>0?`主軸正轉 ${S.N} rpm`:v<0?`主軸反轉 ${S.N} rpm`:'主軸停止','info');updToolbar();
@@ -96,8 +97,8 @@ export function bind(){
   $('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;$$('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
     S.view=b.dataset.v;$$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+S.view));document.body.classList.toggle('cockpit-on',S.view==='sim');setHdr();if(S.view==='sim'||S.view==='parts')moveRenderer(S.view==='parts');if(S.view==='practice'&&!PR.q)nextProb();if(S.view==='quiz'&&!QZ.list)newQuiz();};
   $('#bPower').onclick=()=>{if(S.power){S.power=false;S.spindle=0;S.autoFeed=0;abortProg();log('關閉電源','info');}else{if(S.estop){msg('請先解除緊急停止。','warn');return;}S.power=true;log('開啟電源','info');}updToolbar();syncManualUI();};
-  $('#bKey').onclick=()=>{if(spinning()){msg('主軸旋轉中不可操作夾頭扳手！','danger');return;}S.keyIn=!S.keyIn;log(S.keyIn?'插上夾頭扳手':'取下夾頭扳手','info');updToolbar();};
-  $('#bGuard').onclick=()=>{S.guard=!S.guard;if(!S.guard&&spinning()){S.spindle=0;S.autoFeed=0;abortProg();msg('護罩被打開，安全連鎖使主軸緊急停止。','warn');}updToolbar();syncManualUI();};
+  $('#bKey').onclick=()=>{if(spinning()||Math.abs(S.rpm)>0){msg('主軸旋轉中不可操作夾頭扳手！','danger');return;}S.keyIn=!S.keyIn;log(S.keyIn?'插上夾頭扳手':'取下夾頭扳手','info');updToolbar();};
+  $('#bGuard').onclick=()=>{S.guard=!S.guard;if(!S.guard&&(S.spindle!==0||Math.abs(S.rpm)>0)){S.spindle=0;stopFeeds();msg('護罩被打開，安全連鎖使主軸緊急停止。','warn');}updToolbar();syncManualUI();};
   $$('[data-sp]').forEach(b=>b.onclick=()=>setSpindle(+b.dataset.sp));
   $('#bCool').onclick=()=>{S.coolant=!S.coolant;updToolbar();updReadouts();};
   $('#bLight').onclick=()=>{S.light=!S.light;updToolbar();};
@@ -147,7 +148,7 @@ export function bind(){
   $('#selTool').onchange=e=>{S.toolMat=e.target.value;updReadouts();log(`改用${e.target.selectedOptions[0].text}`,'info');};
   $('#selN').onchange=e=>{if(spinning()||Math.abs(S.rpm)>1){msg('主軸旋轉中不可變速！請先停車再扳變速桿。','danger');e.target.value=S.N;return;}S.N=+e.target.value;updVals();updReadouts();};
   $('#selF').onchange=e=>{S.f=+e.target.value;updVals();updReadouts();};
-  $('#selP').onchange=e=>{S.pitch=+e.target.value;updVals();updReadouts();};
+  $('#selP').onchange=e=>{if(spinning()||Math.abs(S.rpm)>0||S.halfNut||S.hnWait||S.prog){msg('請先停止主軸及加工，並脫開半螺帽，再變更螺距。','warn');e.target.value=S.pitch;return;}S.pitch=+e.target.value;updVals();updReadouts();};
   $('#selR').onchange=e=>{S.nose=+e.target.value;updVals();updReadouts();};
   $('#selDD').onchange=e=>{const v=+e.target.value;
     if(S.op==='drill'&&(S.running||S.tz<endZ())){msg('鑽頭還在孔內！請先退出孔外，再換鑽頭。','warn');e.target.value=S.dd;return;}

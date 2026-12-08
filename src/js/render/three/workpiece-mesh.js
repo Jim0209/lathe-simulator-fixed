@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import {PI} from '../../core/math.js';
 import {FEEDS,MAT,SPEEDS} from '../../data/catalog.js';
-import {S} from '../../sim/state.js';
+import {LS,S} from '../../sim/state.js';
 import {ST,toolType} from '../../sim/workpiece.js';
 import {compDir,hwPos} from '../../sim/compound.js';
 import {frac,tdM,tdTurn} from '../../sim/thread-dial.js';
@@ -144,7 +144,8 @@ export function sync3D(){
   const g=geom(),M=R3.M;
   if(ST.dirty&&performance.now()-R3.lastBuild>70) buildWork();
   buildTool();
-  R3.chuckG.rotation.x=-S.angle;
+  // +X 朝尾座，+Z 朝操作者。正轉時前側表面往下（−Y）迎向刀刃。
+  R3.chuckG.rotation.x=S.angle;
   R3.keyG.visible=S.keyIn;
   R3.guardG.rotation.x=S.guard?0:-1.9;
   R3.carG.position.x=g.az;
@@ -161,7 +162,8 @@ export function sync3D(){
   R3.spPiv.rotation.x=S.spindle*0.45;
   const si=SPEEDS.indexOf(S.N);R3.spL1a.rotation.z=(Math.floor(si/3)-1)*0.7;R3.spL2a.rotation.z=(si%3-1)*0.7;
   const fi=FEEDS.indexOf(S.f);R3.fbL.rotation.z=(Math.floor(fi/3)-1)*0.7;R3.fbL2.rotation.z=(fi%3-1)*0.7;
-  if(Math.abs(S.rpm)>0.5){R3.frod.rotation.x=-S.angle*0.5;R3.crod.rotation.x=0;R3.lscrew.rotation.x=-S.angle*0.5;}
+  R3.frod.rotation.x=-S.angle*0.5;
+  R3.lscrew.rotation.x=-S.ls/LS*2*PI;
   {const m=tdM();if(R3.tdM!==m){R3.tdM=m;R3.tdFace.material.map.dispose();R3.tdFace.material.map=tdTex(m);R3.tdFace.material.needsUpdate=true;}
    R3.tdFace.rotation.z=-tdTurn()*2*PI;}
   R3.pwr.rotation.z=S.power?-PI/2:0;R3.led.material.emissiveIntensity=S.power&&!S.estop?2:0;

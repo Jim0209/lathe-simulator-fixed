@@ -26,27 +26,28 @@ export function blHint(ax,d,mv){
 export function moveTool(nx,nz){
   const x0=S.tx,z0=S.tz,dx=nx-x0,dz=nz-z0,dist=Math.hypot(dx,dz);
   const steps=Math.max(1,Math.ceil(dist/0.05)),tail=isTailOp(),e=tail?endZ():0;let removed=0;
-  for(let k=1;k<=steps;k++){
-    const x=x0+dx*k/steps,z=z0+dz*k/steps;
-    if(tail){const lim=tailLimit(z); if(lim){stopFeeds();msg(lim[0],lim[1]);return false;} if(z>=e&&S.dIn)tailOut();}
-    else{const ob=obstacle(x,z); if(ob){stopFeeds();msg(ob,'danger');return false;}}
+  let k=1;
+  for(;k<=steps;k++){
+    const x=k===steps?nx:x0+dx*k/steps,z=k===steps?nz:z0+dz*k/steps;
+    if(tail){const lim=tailLimit(z); if(lim){stopFeeds();msg(lim[0],lim[1]);break;} if(z>=e&&S.dIn)tailOut();}
+    else{const ob=obstacle(x,z); if(ob){stopFeeds();msg(ob,'danger');break;}}
     const t=applyTool(x,z,true);
-    if(t.crash){stopFeeds();msg(t.crash,'danger');return false;}
+    if(t.crash){stopFeeds();msg(t.crash,'danger');break;}
     if(t.rem>1e-7){
-      if(!spinning()){stopFeeds();msg(!S.power?'未開電源、主軸沒有轉動，車刀已碰到工件！':'主軸停止中，車刀碰到工件！請先將主軸操作桿扳至「正轉」。','danger');return false;}
-      if(S.spindle<0){stopFeeds();msg('主軸反轉中，右手車刀無法正常切削，已停止進給。','warn');return false;}
+      if(!spinning()||S.rpm===0){stopFeeds();msg(!S.power?'未開電源、主軸沒有轉動，車刀已碰到工件！':'主軸停止中，車刀碰到工件！請先將主軸操作桿扳至「正轉」。','danger');break;}
+      if(S.spindle<0||S.rpm<0){stopFeeds();msg('主軸反轉中，右手車刀無法正常切削，已停止進給。','warn');break;}
       if(tail){ if(!S.dIn){const w=tailEnter(); if(w)msg(w,'warn');}
-        const c=tailCut(z); if(c){stopFeeds();msg(c[0],c[1]);return false;} }
+        const c=tailCut(z); if(c){stopFeeds();msg(c[0],c[1]);break;} }
       const engage=engagement(x,z);
       const lim=toolType()==='part'?ST.R0+1:toolType()==='chamfer'?6.5:Math.max(6,ST.R0*0.35);
-      if(engage>lim&&!S.demo){stopFeeds();msg(`吃刀量過大（約 ${engage.toFixed(1)} mm）！可能崩刀或工件飛脫，請分多刀車削。`,'danger');return false;}
+      if(engage>lim&&!S.demo){stopFeeds();msg(`吃刀量過大（約 ${engage.toFixed(1)} mm）！可能崩刀或工件飛脫，請分多刀車削。`,'danger');break;}
       const res=applyTool(x,z,false);removed+=res.rem;S.remAcc+=res.rem;S.lastCut=performance.now();
       if(tail)spawnChips(res.rem,tailTool().D/2,e); else spawnChips(res.rem,x,z);
     }
     S.tx=x;S.tz=z;
   }
   if(removed>0){ST.dirty=true;recCut();detachCheck();}
-  return true;
+  return k>steps;
 }
 function engagement(x,z){
   const T=toolType();if(T==='bore'||T==='thread'||T==='knurl'||T==='center'||T==='drill'||T==='ream') return 0;

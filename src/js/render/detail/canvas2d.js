@@ -94,9 +94,9 @@ export function drawWork(ctx,T){
   const path=new Path2D();
   for(const [a,b] of rs){
     path.moveTo(a*dz,0);
-    for(let i=a;i<=b;i++) path.lineTo(i*dz,dispR(i,ph));
+    for(let i=a;i<=b;i++) path.lineTo(i*dz,dispR(i,ph-0.25));
     path.lineTo(b*dz,0);
-    for(let i=b;i>=a;i--) path.lineTo(i*dz,-dispR(i,ph+0.5));
+    for(let i=b;i>=a;i--) path.lineTo(i*dz,-dispR(i,ph+0.25));
     path.closePath();
   }
   ctx.fillStyle=cylGrad(ctx,-R0,R0,m.c1,m.c2);ctx.fill(path);

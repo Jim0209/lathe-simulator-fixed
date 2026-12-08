@@ -32,19 +32,21 @@ export function frame(now){
    S.angle+=Math.sign(S.rpm)*Math.min(Math.abs(S.rpm),150)/60*2*PI*dt;}
   const sdt=dt*S.sim,dRev=S.rpm/60*sdt;
   S.rev+=dRev;S.ls+=S.pitch*dRev;
-  if(S.running) runProgram(sdt);
-  else if(S.halfNut){
+  if(S.running){
+    if(S.rpm>0) runProgram(sdt);
+  }
+  else if(S.halfNut&&!S.prog){
     if(Math.abs(dRev)>0){const v=S.pitch*dRev;
       if(v>0&&S.tz-v<1.5){S.halfNut=S.hnWait=false;syncManualUI();msg('接近夾爪！請及時脫開半螺帽。','danger');}
       else if(v<0&&S.tz-v>ST.L0+150){S.halfNut=S.hnWait=false;syncManualUI();msg('往復台已退到尾端，半螺帽已脫開。','warn');}
       else moveTool(S.tx,S.tz-v);}
   }
-  else if(spinning()&&S.spindle>0){
-    if(S.autoFeed===1){const v=S.f*S.N/60*sdt;if(S.tz-v<1.5){S.autoFeed=0;syncManualUI();msg('接近夾爪，縱向自動進給已脫開。','warn');}else moveTool(S.tx,S.tz-v);}
-    else if(S.autoFeed===2){const v=S.f*S.N/60*sdt,dir=toolType()==='bore'?1:-1;const nx=S.tx+dir*v;
+  else if(spinning()&&S.spindle>0&&dRev>0){
+    if(S.autoFeed===1){const v=S.f*dRev;if(S.tz-v<1.5){S.autoFeed=0;syncManualUI();msg('接近夾爪，縱向自動進給已脫開。','warn');}else moveTool(S.tx,S.tz-v);}
+    else if(S.autoFeed===2){const v=S.f*dRev,dir=toolType()==='bore'?1:-1;const nx=S.tx+dir*v;
       if(dir<0&&nx<-0.5){moveTool(-0.5,S.tz);S.autoFeed=0;syncManualUI();msg('已到中心，橫向自動進給已脫開。','info');}else if(dir>0&&nx>ST.R0){S.autoFeed=0;syncManualUI();}else moveTool(nx,S.tz);}
   }
-  if(S.hnWait&&!S.running) nutCheck();
+  if(S.hnWait&&!S.prog) nutCheck();
   S.cutRate+=(S.remAcc/Math.max(dt,1e-3)-S.cutRate)*Math.min(1,dt*8);S.remAcc=0;
   updAudio();
   stepParticles(dt);

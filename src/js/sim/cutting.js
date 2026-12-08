@@ -78,4 +78,4 @@ export function obstacle(tx,tz){
     if(zr>L0){ const z=Math.min(zr,L0+40); const cr=z<L0+10?(z-L0)*0.9:15; if(tx<cr) return '車刀撞到尾座活頂心！'; } }
   return null;
 }
-export function spinning(){return S.power&&!S.estop&&S.spindle!==0;}
+export function spinning(){return S.power&&!S.estop&&S.guard&&!S.keyIn&&S.spindle!==0;}
